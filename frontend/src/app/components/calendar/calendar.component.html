@@ -1,0 +1,191 @@
+<div class="calendar-container">
+  <!-- Calendar Header -->
+  <div class="calendar-header">
+    <div class="header-controls">
+      <button mat-icon-button (click)="previousMonth()" class="nav-button">
+        <mat-icon aria-label="Mes anterior">chevron_left</mat-icon>
+      </button>
+      <h1 class="month-title">{{ getCurrentMonthYear() }}</h1>
+      <button mat-icon-button (click)="nextMonth()" class="nav-button">
+        <mat-icon aria-label="Mes siguiente">chevron_right</mat-icon>
+      </button>
+    </div>
+    <div class="header-actions">
+      <button mat-raised-button (click)="goToToday()" class="today-button">
+        <mat-icon aria-label="Ir a hoy">today</mat-icon>
+        Hoy
+      </button>
+      <button mat-icon-button (click)="refresh()" class="refresh-button">
+        <mat-icon aria-label="Actualizar calendario">refresh</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <div class="calendar-content" *ngIf="!loading; else loadingTemplate">
+    <!-- Calendar Grid -->
+    <div class="calendar-grid">
+      <!-- Week Days Header -->
+      <div class="weekdays-header">
+        <div class="weekday" *ngFor="let day of weekDays">{{ day }}</div>
+      </div>
+
+      <!-- Calendar Weeks -->
+      <div class="calendar-weeks">
+        <div class="calendar-week" *ngFor="let week of weeks">
+          <div 
+            class="calendar-day" 
+            *ngFor="let day of week.days"
+            [class.current-month]="day.isCurrentMonth"
+            [class.today]="day.isToday"
+            [class.selected]="day.isSelected"
+            [class.has-tasks]="day.tasks.length > 0"
+            (click)="selectDate(day)"
+          >
+            <div class="day-header">
+              <span class="day-number">{{ day.dayNumber }}</span>
+              <div class="task-indicators" *ngIf="day.tasks.length > 0">
+                <div class="task-count">{{ day.tasks.length }}</div>
+              </div>
+            </div>
+            
+            <div class="day-tasks" *ngIf="day.tasks.length > 0">
+              <div 
+                class="task-preview" 
+                *ngFor="let task of day.tasks.slice(0, 3); trackBy: trackByTaskId"
+                [class]="getTaskStatusClass(task)"
+              >
+                <span class="task-emoji">{{ task.emoji }}</span>
+                <span class="task-name">{{ task.name }}</span>
+              </div>
+              <div class="more-tasks" *ngIf="day.tasks.length > 3">
+                +{{ day.tasks.length - 3 }} más
+              </div>
+            </div>
+
+            <div class="completion-indicator" *ngIf="day.tasks.length > 0">
+              <div 
+                class="completion-bar" 
+                [style.width.%]="getTaskCompletionPercentage(day.tasks)"
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Selected Date Details -->
+    <div class="selected-date-panel" *ngIf="selectedDate">
+      <div class="panel-header">
+        <h2 class="selected-date-title">{{ getSelectedDateString() }}</h2>
+        <div class="task-summary" *ngIf="selectedDateTasks.length > 0">
+          <span class="completion-stats">
+            {{ getTaskCompletionCount(selectedDateTasks).completed }}/{{ getTaskCompletionCount(selectedDateTasks).total }} completadas
+          </span>
+        </div>
+      </div>
+
+      <div class="tasks-list" *ngIf="selectedDateTasks.length > 0; else noTasksTemplate">
+        <mat-card class="task-card" *ngFor="let task of selectedDateTasks" [class]="getTaskStatusClass(task)">
+          <mat-card-content>
+            <div class="task-content">
+              <div class="task-info">
+                <div class="task-header">
+                  <span class="task-emoji">{{ task.emoji }}</span>
+                  <span class="task-name">{{ task.name }}</span>
+                  <mat-chip class="points-chip" *ngIf="task.points">+{{ task.points }}</mat-chip>
+                </div>
+                <div class="task-details">
+                  <span class="task-room" *ngIf="task.room">
+                    <mat-icon aria-label="Habitación">room</mat-icon>
+                    {{ task.room }}
+                  </span>
+                  <span class="task-assignee" *ngIf="task.assignedTo">
+                    <mat-icon aria-label="Asignado a">person</mat-icon>
+                    {{ task.assignedTo.name }}
+                  </span>
+                  <span class="task-interval" *ngIf="task.intervalType">
+                    <mat-icon>repeat</mat-icon>
+                    {{ task.intervalType }}
+                  </span>
+                </div>
+                <div class="task-description" *ngIf="task.description">
+                  {{ task.description }}
+                </div>
+              </div>
+              
+              <div class="task-actions">
+                <button 
+                  mat-icon-button 
+                  color="primary" 
+                  *ngIf="!task.isCompleted && canCompleteTask(task)"
+                  (click)="completeTask(task)"
+                  matTooltip="Completar Tarea"
+                >
+                  <mat-icon>check_circle</mat-icon>
+                </button>
+                
+                <button 
+                  mat-icon-button 
+                  *ngIf="!task.isCompleted"
+                  matTooltip="Reprogramar Tarea"
+                  [matMenuTriggerFor]="rescheduleMenu"
+                >
+                  <mat-icon>schedule</mat-icon>
+                </button>
+                
+                <mat-menu #rescheduleMenu="matMenu">
+                  <button mat-menu-item (click)="rescheduleTask(task, getTomorrowDate())">
+                    <mat-icon>today</mat-icon>
+                    <span>Mañana</span>
+                  </button>
+                  <button mat-menu-item (click)="rescheduleTask(task, getNextWeekDate())">
+                    <mat-icon>date_range</mat-icon>
+                    <span>Próxima Semana</span>
+                  </button>
+                </mat-menu>
+                
+                <mat-icon class="completed-icon" *ngIf="task.isCompleted">check_circle</mat-icon>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+
+      <ng-template #noTasksTemplate>
+        <div class="no-tasks">
+          <mat-icon class="no-tasks-icon">event_available</mat-icon>
+          <p>No hay tareas programadas para esta fecha</p>
+          <button mat-raised-button color="primary" class="add-task-button">
+            <mat-icon>add</mat-icon>
+            Agregar Tarea
+          </button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+
+  <!-- Loading Template -->
+  <ng-template #loadingTemplate>
+    <div class="loading-container">
+      <mat-spinner diameter="50"></mat-spinner>
+      <p>Cargando calendario...</p>
+    </div>
+  </ng-template>
+
+  <!-- Error State -->
+  <div class="error-container" *ngIf="error">
+    <mat-card>
+      <mat-card-content>
+        <div class="error-content">
+          <mat-icon class="error-icon">error</mat-icon>
+          <h3>Algo salió mal</h3>
+          <p>{{ error }}</p>
+          <button mat-raised-button color="primary" (click)="refresh()">
+            <mat-icon>refresh</mat-icon>
+            Intentar de nuevo
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

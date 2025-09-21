@@ -1,0 +1,415 @@
+﻿<div class="settings-container">
+  <!-- Header -->
+  <div class="settings-header">
+    <div class="header-left">
+      <button mat-icon-button (click)="navigateToDashboard()" class="back-button">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <h1>Settings</h1>
+    </div>
+    <div class="header-right">
+      <button mat-icon-button (click)="refresh()" [disabled]="loading" class="refresh-button">
+        <mat-icon>refresh</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Settings Content -->
+  <div class="settings-content" *ngIf="!loading && !error">
+    <!-- Navigation Tabs -->
+    <mat-tab-group [(selectedIndex)]="getSelectedTabIndex()"
+                   (selectedTabChange)="getTabSection($event.index)">
+      
+      <!-- Profile Tab -->
+      <mat-tab label="Profile">
+        <div class="tab-content">
+          <mat-card class="settings-card">
+            <mat-card-header>
+              <mat-card-title>Personal Information</mat-card-title>
+              <mat-card-subtitle>Update your profile details and preferences</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <form [formGroup]="profileForm" (ngSubmit)="updateProfile()">
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Full Name</mat-label>
+                    <input matInput formControlName="name" placeholder="Enter your full name">
+                    <mat-error *ngIf="profileForm.get('name')?.invalid && profileForm.get('name')?.touched">
+                      {{ getErrorMessage(profileForm, 'name') }}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Email</mat-label>
+                    <input matInput type="email" formControlName="email" placeholder="Enter your email">
+                    <mat-error *ngIf="profileForm.get('email')?.invalid && profileForm.get('email')?.touched">
+                      {{ getErrorMessage(profileForm, 'email') }}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="half-width">
+                    <mat-label>Theme</mat-label>
+                    <mat-select formControlName="theme">
+                      <mat-option *ngFor="let theme of themes" [value]="theme.value">
+                        {{ theme.label }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline" class="half-width">
+                    <mat-label>Language</mat-label>
+                    <mat-select formControlName="language">
+                      <mat-option *ngFor="let lang of languages" [value]="lang.value">
+                        {{ lang.label }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Timezone</mat-label>
+                    <mat-select formControlName="timezone">
+                      <mat-option *ngFor="let tz of timezones" [value]="tz.value">
+                        {{ tz.label }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-actions">
+                  <button mat-raised-button color="primary" type="submit" [disabled]="profileForm.invalid || loading">
+                    <mat-icon>save</mat-icon>
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      </mat-tab>
+
+      <!-- Household Tab -->
+      <mat-tab label="Household" *ngIf="isAdmin()">
+        <div class="tab-content">
+          <mat-card class="settings-card">
+            <mat-card-header>
+              <mat-card-title>Household Settings</mat-card-title>
+              <mat-card-subtitle>Manage your household configuration</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <form [formGroup]="householdForm" (ngSubmit)="updateHouseholdSettings()">
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Household Name</mat-label>
+                    <input matInput formControlName="name" placeholder="Enter household name">
+                    <mat-error *ngIf="householdForm.get('name')?.invalid && householdForm.get('name')?.touched">
+                      {{ getErrorMessage(householdForm, 'name') }}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Description</mat-label>
+                    <textarea matInput formControlName="description" placeholder="Optional description" rows="3"></textarea>
+                    <mat-error *ngIf="householdForm.get('description')?.invalid && householdForm.get('description')?.touched">
+                      {{ getErrorMessage(householdForm, 'description') }}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="half-width">
+                    <mat-label>Week Starts On</mat-label>
+                    <mat-select formControlName="weekStartsOn">
+                      <mat-option *ngFor="let day of weekDays" [value]="day.value">
+                        {{ day.label }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline" class="half-width">
+                    <mat-label>Default Task Points</mat-label>
+                    <input matInput type="number" formControlName="defaultTaskPoints" min="1" max="100">
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Max Point Difference</mat-label>
+                    <input matInput type="number" formControlName="maxPointDifference" min="10" max="200">
+                    <mat-hint>Maximum point difference allowed between household members</mat-hint>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-slide-toggle formControlName="allowMemberInvites">
+                    Allow members to invite others
+                  </mat-slide-toggle>
+                </div>
+
+                <div class="form-row">
+                  <mat-slide-toggle formControlName="autoAssignTasks">
+                    Automatically assign tasks
+                  </mat-slide-toggle>
+                </div>
+
+                <div class="form-row">
+                  <mat-slide-toggle formControlName="enableNotifications">
+                    Enable notifications
+                  </mat-slide-toggle>
+                </div>
+
+                <div class="form-actions">
+                  <button mat-raised-button color="primary" type="submit" [disabled]="householdForm.invalid || loading">
+                    <mat-icon>save</mat-icon>
+                    Save Settings
+                  </button>
+                </div>
+              </form>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      </mat-tab>
+
+      <!-- Notifications Tab -->
+      <mat-tab label="Notifications">
+        <div class="tab-content">
+          <mat-card class="settings-card">
+            <mat-card-header>
+              <mat-card-title>Notification Preferences</mat-card-title>
+              <mat-card-subtitle>Choose what notifications you want to receive</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="notification-settings">
+                <div class="notification-item">
+                  <div class="notification-info">
+                    <h4>Task Assignments</h4>
+                    <p>Get notified when new tasks are assigned to you</p>
+                  </div>
+                  <mat-slide-toggle [(ngModel)]="notificationSettings.taskAssignments">
+                  </mat-slide-toggle>
+                </div>
+
+                <div class="notification-item">
+                  <div class="notification-info">
+                    <h4>Task Completions</h4>
+                    <p>Get notified when household members complete tasks</p>
+                  </div>
+                  <mat-slide-toggle [(ngModel)]="notificationSettings.taskCompletions">
+                  </mat-slide-toggle>
+                </div>
+
+                <div class="notification-item">
+                  <div class="notification-info">
+                    <h4>Rewards</h4>
+                    <p>Get notified about reward opportunities and claims</p>
+                  </div>
+                  <mat-slide-toggle [(ngModel)]="notificationSettings.rewards">
+                  </mat-slide-toggle>
+                </div>
+
+                <div class="notification-item">
+                  <div class="notification-info">
+                    <h4>Weekly Summary</h4>
+                    <p>Receive a weekly summary of household activity</p>
+                  </div>
+                  <mat-slide-toggle [(ngModel)]="notificationSettings.weeklySummary">
+                  </mat-slide-toggle>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button mat-raised-button color="primary" (click)="updateProfile()" [disabled]="loading">
+                  <mat-icon>save</mat-icon>
+                  Save Preferences
+                </button>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      </mat-tab>
+
+      <!-- Security Tab -->
+      <mat-tab label="Security">
+        <div class="tab-content">
+          <mat-card class="settings-card">
+            <mat-card-header>
+              <mat-card-title>Change Password</mat-card-title>
+              <mat-card-subtitle>Update your account password</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Current Password</mat-label>
+                    <input matInput type="password" formControlName="currentPassword" placeholder="Enter current password">
+                    <mat-error *ngIf="passwordForm.get('currentPassword')?.invalid && passwordForm.get('currentPassword')?.touched">
+                      {{ getErrorMessage(passwordForm, 'currentPassword') }}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>New Password</mat-label>
+                    <input matInput type="password" formControlName="newPassword" placeholder="Enter new password">
+                    <mat-error *ngIf="passwordForm.get('newPassword')?.invalid && passwordForm.get('newPassword')?.touched">
+                      {{ getErrorMessage(passwordForm, 'newPassword') }}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Confirm New Password</mat-label>
+                    <input matInput type="password" formControlName="confirmPassword" placeholder="Confirm new password">
+                    <mat-error *ngIf="passwordForm.get('confirmPassword')?.invalid && passwordForm.get('confirmPassword')?.touched">
+                      {{ getErrorMessage(passwordForm, 'confirmPassword') }}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-actions">
+                  <button mat-raised-button color="primary" type="submit" [disabled]="passwordForm.invalid || loading">
+                    <mat-icon>security</mat-icon>
+                    Change Password
+                  </button>
+                </div>
+              </form>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="settings-card danger-zone">
+            <mat-card-header>
+              <mat-card-title>Danger Zone</mat-card-title>
+              <mat-card-subtitle>Irreversible actions</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="danger-actions">
+                <button mat-stroked-button color="warn" (click)="leaveHousehold()" [disabled]="loading">
+                  <mat-icon>exit_to_app</mat-icon>
+                  Leave Household
+                </button>
+
+                <button mat-stroked-button color="warn" (click)="deleteAccount()" [disabled]="loading">
+                  <mat-icon>delete_forever</mat-icon>
+                  Delete Account
+                </button>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      </mat-tab>
+
+      <!-- Members Tab -->
+      <mat-tab label="Members" *ngIf="isAdmin()">
+        <div class="tab-content">
+          <mat-card class="settings-card">
+            <mat-card-header>
+              <mat-card-title>Invite Members</mat-card-title>
+              <mat-card-subtitle>Share this code with people you want to invite</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="invite-code-section">
+                <mat-form-field appearance="outline" class="invite-code-field">
+                  <mat-label>Invite Code</mat-label>
+                  <input matInput [value]="inviteCode" readonly>
+                  <button mat-icon-button matSuffix (click)="copyInviteCode()" matTooltip="Copy to clipboard">
+                    <mat-icon>content_copy</mat-icon>
+                  </button>
+                  <button mat-icon-button matSuffix (click)="generateInviteCode()" matTooltip="Generate new code" [disabled]="loading">
+                    <mat-icon>refresh</mat-icon>
+                  </button>
+                </mat-form-field>
+              </div>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="settings-card" *ngIf="pendingInvites.length > 0">
+            <mat-card-header>
+              <mat-card-title>Pending Invites</mat-card-title>
+              <mat-card-subtitle>People waiting to join your household</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="pending-invites">
+                <div class="invite-item" *ngFor="let invite of pendingInvites">
+                  <div class="invite-info">
+                    <h4>{{ invite.email }}</h4>
+                    <p>Invited {{ invite.createdAt | date:'short' }}</p>
+                  </div>
+                  <div class="invite-actions">
+                    <button mat-icon-button color="primary" (click)="approveInvite(invite._id)" matTooltip="Approve">
+                      <mat-icon>check</mat-icon>
+                    </button>
+                    <button mat-icon-button color="warn" (click)="rejectInvite(invite._id)" matTooltip="Reject">
+                      <mat-icon>close</mat-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="settings-card">
+            <mat-card-header>
+              <mat-card-title>Household Members</mat-card-title>
+              <mat-card-subtitle>Manage your household members</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="members-list">
+                <div class="member-item" *ngFor="let member of getMembers()">
+                  <div class="member-avatar">
+                    <mat-icon>person</mat-icon>
+                  </div>
+                  <div class="member-info">
+                    <h4>{{ member.name }}</h4>
+                    <p>{{ member.email }}</p>
+                    <span class="member-role">{{ getRoleLabel(member.role) }}</span>
+                  </div>
+                  <div class="member-stats">
+                    <div class="stat">
+                      <span class="stat-value">{{ member.points || 0 }}</span>
+                      <span class="stat-label">Points</span>
+                    </div>
+                    <div class="stat">
+                      <span class="stat-value">{{ member.tasksCompleted || 0 }}</span>
+                      <span class="stat-label">Tasks</span>
+                    </div>
+                  </div>
+                  <div class="member-actions" *ngIf="canRemoveMember(member._id)">
+                    <button mat-icon-button color="warn" (click)="removeMember(member._id)" matTooltip="Remove member">
+                      <mat-icon>person_remove</mat-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <mat-spinner></mat-spinner>
+    <p>Loading settings...</p>
+  </div>
+
+  <!-- Error State -->
+  <div class="error-container" *ngIf="error && !loading">
+    <mat-icon class="error-icon">error_outline</mat-icon>
+    <h3>Unable to Load Settings</h3>
+    <p>{{ error }}</p>
+    <button mat-raised-button color="primary" (click)="refresh()">
+      <mat-icon>refresh</mat-icon>
+      Try Again
+    </button>
+  </div>
+</div>

@@ -1,0 +1,54 @@
+{
+  "name": "com.mynipto.app",
+  "displayName": "MyNipto",
+  "version": "1.0.0",
+  "description": "Household task tracking and management mobile application",
+  "main": "index.js",
+  "scripts": {
+    "build": "cordova build",
+    "build:android": "cordova build android",
+    "build:ios": "cordova build ios",
+    "run:android": "cordova run android",
+    "run:ios": "cordova run ios",
+    "emulate:android": "cordova emulate android",
+    "emulate:ios": "cordova emulate ios",
+    "prepare": "cordova prepare",
+    "clean": "cordova clean",
+    "copy-frontend": "cp -r ../frontend/dist/frontend/* www/",
+    "build-and-copy": "cd ../frontend && npm run build && cd ../mobile && npm run copy-frontend",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "ecosystem:cordova",
+    "mobile",
+    "household",
+    "tasks",
+    "tracking",
+    "management"
+  ],
+  "author": "MyNipto Team",
+  "license": "MIT",
+  "devDependencies": {
+    "cordova": "^12.0.0",
+    "cordova-android": "^12.0.0",
+    "cordova-ios": "^7.0.0"
+  },
+  "cordova": {
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "plugins": {
+      "cordova-plugin-whitelist": {},
+      "cordova-plugin-statusbar": {},
+      "cordova-plugin-device": {},
+      "cordova-plugin-splashscreen": {},
+      "cordova-plugin-ionic-webview": {},
+      "cordova-plugin-ionic-keyboard": {},
+      "cordova-plugin-network-information": {},
+      "cordova-plugin-file": {},
+      "cordova-plugin-camera": {},
+      "cordova-plugin-local-notification": {}
+    }
+  }
+}

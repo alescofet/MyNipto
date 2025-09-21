@@ -1,0 +1,103 @@
+<!-- MyNipto Application Shell -->
+<div class="app-container" [class.authenticated]="isAuthenticated$ | async">
+  <!-- Navigation for authenticated users -->
+  <mat-sidenav-container class="sidenav-container" *ngIf="isAuthenticated$ | async">
+    <mat-sidenav #drawer class="sidenav" fixedInViewport mode="over">
+      <mat-toolbar class="sidenav-header">
+        <span class="app-name">MyNipto</span>
+        <button mat-icon-button (click)="drawer.toggle()" class="close-btn">
+          <mat-icon aria-label="Cerrar navegación">close</mat-icon>
+        </button>
+      </mat-toolbar>
+      
+      <mat-nav-list>
+        <a mat-list-item routerLink="/dashboard" routerLinkActive="active" (click)="drawer.close()">
+          <mat-icon matListIcon>dashboard</mat-icon>
+          <span matLine>Panel</span>
+        </a>
+        <a mat-list-item routerLink="/calendar" routerLinkActive="active" (click)="drawer.close()">
+          <mat-icon matListIcon>calendar_today</mat-icon>
+          <span matLine>Calendario</span>
+        </a>
+        <a mat-list-item routerLink="/tasks" routerLinkActive="active" (click)="drawer.close()">
+          <mat-icon matListIcon>assignment</mat-icon>
+          <span matLine>Tareas</span>
+        </a>
+        <a mat-list-item routerLink="/history" routerLinkActive="active" (click)="drawer.close()">
+          <mat-icon matListIcon>history</mat-icon>
+          <span matLine>Historial</span>
+        </a>
+        <a mat-list-item routerLink="/stats" routerLinkActive="active" (click)="drawer.close()">
+          <mat-icon matListIcon>bar_chart</mat-icon>
+          <span matLine>Estadísticas</span>
+        </a>
+        <a mat-list-item routerLink="/settings" routerLinkActive="active" (click)="drawer.close()">
+          <mat-icon matListIcon>settings</mat-icon>
+          <span matLine>Configuración</span>
+        </a>
+        
+        <mat-divider></mat-divider>
+        
+        <a mat-list-item (click)="logout(); drawer.close()">
+          <mat-icon matListIcon>logout</mat-icon>
+          <span matLine>Cerrar Sesión</span>
+        </a>
+      </mat-nav-list>
+    </mat-sidenav>
+    
+    <mat-sidenav-content>
+      <!-- Top toolbar for authenticated users -->
+      <mat-toolbar class="main-toolbar" color="primary">
+        <button mat-icon-button (click)="drawer.toggle()" class="menu-btn">
+          <mat-icon aria-label="Abrir menú de navegación">menu</mat-icon>
+        </button>
+        
+        <span class="app-name">MyNipto</span>
+        
+        <span class="spacer"></span>
+        
+        <!-- User info and actions -->
+        <div class="user-info" *ngIf="currentUser$ | async as user">
+          <span class="user-avatar">{{ user.avatar }}</span>
+          <span class="user-name">{{ user.username }}</span>
+          <span class="user-points" *ngIf="user.totalPoints !== undefined">
+            <mat-icon class="points-icon" aria-label="Puntos del usuario">star</mat-icon>
+            {{ user.totalPoints }}
+          </span>
+        </div>
+        
+        <button mat-icon-button [matMenuTriggerFor]="userMenu" class="user-menu-btn">
+          <mat-icon aria-label="Menú de usuario">more_vert</mat-icon>
+        </button>
+        
+        <mat-menu #userMenu="matMenu">
+          <button mat-menu-item routerLink="/settings">
+            <mat-icon aria-label="Configuración">settings</mat-icon>
+            <span>Configuración</span>
+          </button>
+          <mat-divider></mat-divider>
+          <button mat-menu-item (click)="logout()">
+            <mat-icon aria-label="Cerrar Sesión">logout</mat-icon>
+            <span>Cerrar Sesión</span>
+          </button>
+        </mat-menu>
+      </mat-toolbar>
+      
+      <!-- Main content area -->
+      <main class="main-content">
+        <router-outlet></router-outlet>
+      </main>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+  
+  <!-- Content for non-authenticated users (login/signup) -->
+  <div class="guest-content" *ngIf="!(isAuthenticated$ | async)">
+    <router-outlet></router-outlet>
+  </div>
+</div>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" *ngIf="isLoading$ | async">
+  <mat-spinner diameter="50"></mat-spinner>
+  <p>Cargando...</p>
+</div>

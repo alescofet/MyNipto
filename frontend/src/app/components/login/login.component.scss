@@ -1,0 +1,578 @@
+// Login Component Styles
+.login-container {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  position: relative;
+  overflow: hidden;
+}
+
+// Background Shapes
+.background-shapes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+
+  .shape {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    animation: float 6s ease-in-out infinite;
+
+    &.shape-1 {
+      width: 200px;
+      height: 200px;
+      top: 10%;
+      left: 10%;
+      animation-delay: 0s;
+    }
+
+    &.shape-2 {
+      width: 150px;
+      height: 150px;
+      top: 60%;
+      right: 15%;
+      animation-delay: 2s;
+    }
+
+    &.shape-3 {
+      width: 100px;
+      height: 100px;
+      bottom: 20%;
+      left: 20%;
+      animation-delay: 4s;
+    }
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-20px) rotate(180deg);
+  }
+}
+
+// Login Content
+.login-content {
+  display: flex;
+  max-width: 1200px;
+  width: 100%;
+  gap: 3rem;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+
+// Login Card
+.login-card {
+  flex: 0 0 400px;
+  padding: 0;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+// Header
+.login-header {
+  padding: 2rem 2rem 1rem 2rem;
+  text-align: center;
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+
+  .logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+
+    .logo-icon {
+      font-size: 2rem;
+      width: 2rem;
+      height: 2rem;
+      color: #667eea;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #333;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+  }
+
+  .welcome-text {
+    h2 {
+      margin: 0 0 0.5rem 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #333;
+    }
+
+    p {
+      margin: 0;
+      color: #666;
+      font-size: 0.875rem;
+    }
+  }
+}
+
+// Form Styles
+.mat-card-content {
+  padding: 2rem;
+}
+
+.form-field {
+  margin-bottom: 1.5rem;
+
+  .full-width {
+    width: 100%;
+  }
+
+  .mat-form-field {
+    ::ng-deep {
+      .mat-form-field-outline {
+        border-radius: 8px;
+      }
+
+      .mat-form-field-label {
+        color: #666;
+      }
+
+      .mat-form-field-outline-thick {
+        color: #667eea;
+      }
+
+      .mat-icon {
+        color: #999;
+      }
+    }
+  }
+}
+
+.form-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+
+  .remember-me {
+    ::ng-deep .mat-checkbox-label {
+      font-size: 0.875rem;
+      color: #666;
+    }
+  }
+
+  .forgot-password {
+    color: #667eea;
+    font-size: 0.875rem;
+    text-decoration: none;
+    
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.error-message {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: rgba(244, 67, 54, 0.1);
+  border: 1px solid rgba(244, 67, 54, 0.2);
+  border-radius: 8px;
+  color: #d32f2f;
+  font-size: 0.875rem;
+  margin-bottom: 1.5rem;
+
+  mat-icon {
+    font-size: 1.2rem;
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+}
+
+.form-actions {
+  margin-bottom: 1.5rem;
+
+  .login-button {
+    width: 100%;
+    height: 48px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    position: relative;
+
+    .button-spinner {
+      margin-right: 0.5rem;
+    }
+
+    mat-icon {
+      margin-right: 0.5rem;
+    }
+
+    &:disabled {
+      opacity: 0.7;
+    }
+  }
+}
+
+// Divider
+.divider {
+  position: relative;
+  text-align: center;
+  margin: 1.5rem 0;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.1);
+  }
+
+  span {
+    background: white;
+    padding: 0 1rem;
+    color: #999;
+    font-size: 0.875rem;
+  }
+}
+
+// Social Login
+.social-login {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+
+  .social-button {
+    width: 100%;
+    height: 44px;
+    border-radius: 8px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+
+    .social-icon {
+      width: 20px;
+      height: 20px;
+    }
+
+    &.google-button {
+      &:hover:not(:disabled) {
+        background: rgba(66, 133, 244, 0.05);
+        border-color: #4285f4;
+      }
+    }
+
+    &.facebook-button {
+      &:hover:not(:disabled) {
+        background: rgba(24, 119, 242, 0.05);
+        border-color: #1877f2;
+      }
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
+
+// Demo Section
+.demo-section {
+  text-align: center;
+  margin-bottom: 1rem;
+
+  .demo-button {
+    color: #667eea;
+    font-weight: 500;
+
+    mat-icon {
+      margin-right: 0.5rem;
+    }
+
+    &:hover {
+      background: rgba(102, 126, 234, 0.05);
+    }
+  }
+}
+
+// Footer
+.login-footer {
+  padding: 1.5rem 2rem;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.02);
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+
+  p {
+    margin: 0;
+    color: #666;
+    font-size: 0.875rem;
+
+    .signup-link {
+      color: #667eea;
+      font-weight: 500;
+      margin-left: 0.25rem;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+}
+
+// App Info
+.app-info {
+  flex: 1;
+  color: white;
+  padding: 2rem;
+
+  .features {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+
+    .feature {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+
+      mat-icon {
+        font-size: 1.5rem;
+        width: 1.5rem;
+        height: 1.5rem;
+        color: rgba(255, 255, 255, 0.9);
+      }
+
+      span {
+        font-weight: 500;
+        font-size: 0.875rem;
+      }
+    }
+  }
+
+  .app-description {
+    h3 {
+      margin: 0 0 1rem 0;
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    p {
+      margin: 0;
+      font-size: 1.1rem;
+      line-height: 1.6;
+      opacity: 0.9;
+    }
+  }
+}
+
+// Loading Overlay
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(2px);
+}
+
+// Responsive Design
+@media (max-width: 1024px) {
+  .login-content {
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .login-card {
+    flex: none;
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .app-info {
+    order: -1;
+    text-align: center;
+    padding: 1rem;
+
+    .features {
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .app-description {
+      h3 {
+        font-size: 1.5rem;
+      }
+
+      p {
+        font-size: 1rem;
+      }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .login-container {
+    padding: 0.5rem;
+  }
+
+  .login-card {
+    max-width: none;
+    margin: 0;
+  }
+
+  .login-header {
+    padding: 1.5rem 1.5rem 1rem 1.5rem;
+
+    .logo h1 {
+      font-size: 1.5rem;
+    }
+
+    .welcome-text h2 {
+      font-size: 1.1rem;
+    }
+  }
+
+  .mat-card-content {
+    padding: 1.5rem;
+  }
+
+  .form-options {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .app-info {
+    .features {
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+
+      .feature {
+        padding: 0.75rem;
+      }
+    }
+
+    .app-description {
+      h3 {
+        font-size: 1.25rem;
+      }
+
+      p {
+        font-size: 0.9rem;
+      }
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .login-header {
+    padding: 1rem;
+
+    .logo {
+      gap: 0.25rem;
+
+      .logo-icon {
+        font-size: 1.5rem;
+        width: 1.5rem;
+        height: 1.5rem;
+      }
+
+      h1 {
+        font-size: 1.25rem;
+      }
+    }
+
+    .welcome-text {
+      h2 {
+        font-size: 1rem;
+      }
+
+      p {
+        font-size: 0.8rem;
+      }
+    }
+  }
+
+  .mat-card-content {
+    padding: 1rem;
+  }
+
+  .login-footer {
+    padding: 1rem;
+  }
+
+  .social-login .social-button {
+    height: 40px;
+    font-size: 0.875rem;
+  }
+
+  .app-info {
+    padding: 1rem 0.5rem;
+
+    .features .feature {
+      padding: 0.5rem;
+      
+      mat-icon {
+        font-size: 1.25rem;
+        width: 1.25rem;
+        height: 1.25rem;
+      }
+
+      span {
+        font-size: 0.8rem;
+      }
+    }
+  }
+}
+
+// Angular Material Customizations
+::ng-deep {
+  .success-snackbar {
+    background: #4caf50 !important;
+    color: white !important;
+  }
+
+  .error-snackbar {
+    background: #f44336 !important;
+    color: white !important;
+  }
+}

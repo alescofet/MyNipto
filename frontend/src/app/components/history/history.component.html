@@ -1,0 +1,342 @@
+<div class="history-container">
+  <!-- Header -->
+  <div class="history-header">
+    <div class="header-title">
+      <h1>Historial de Tareas</h1>
+      <p class="subtitle">Seguimiento de tareas completadas y rendimiento</p>
+    </div>
+    <div class="header-actions">
+      <button mat-raised-button color="primary" (click)="exportHistory()" [disabled]="filteredTasks.length === 0">
+        <mat-icon>download</mat-icon>
+        Exportar
+      </button>
+      <button mat-icon-button (click)="refresh()" [disabled]="loading">
+        <mat-icon>refresh</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats Section -->
+  <div class="stats-section">
+    <mat-card class="stat-card total">
+      <div class="stat-content">
+        <mat-icon class="stat-icon">task_alt</mat-icon>
+        <div class="stat-info">
+          <div class="stat-number">{{ stats.totalCompleted }}</div>
+          <div class="stat-label">Total Completadas</div>
+        </div>
+      </div>
+    </mat-card>
+
+    <mat-card class="stat-card points">
+      <div class="stat-content">
+        <mat-icon class="stat-icon">stars</mat-icon>
+        <div class="stat-info">
+          <div class="stat-number">{{ stats.totalPoints }}</div>
+          <div class="stat-label">Puntos Totales</div>
+        </div>
+      </div>
+    </mat-card>
+
+    <mat-card class="stat-card average">
+      <div class="stat-content">
+        <mat-icon class="stat-icon">trending_up</mat-icon>
+        <div class="stat-info">
+          <div class="stat-number">{{ stats.averagePoints }}</div>
+          <div class="stat-label">Promedio Puntos/Tarea</div>
+        </div>
+      </div>
+    </mat-card>
+
+    <mat-card class="stat-card users">
+      <div class="stat-content">
+        <mat-icon class="stat-icon">people</mat-icon>
+        <div class="stat-info">
+          <div class="stat-number">{{ Object.keys(stats.completionsByUser).length }}</div>
+          <div class="stat-label">Usuarios Activos</div>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+
+  <!-- Filters -->
+  <mat-card class="filters-card">
+    <mat-card-header>
+      <mat-card-title>Filtros</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="filterForm" class="filters-form">
+        <div class="filters-row">
+          <mat-form-field class="search-field">
+            <mat-label>Buscar tareas</mat-label>
+            <input matInput formControlName="search" placeholder="Buscar por nombre o descripción">
+            <mat-icon matSuffix>search</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Fecha Desde</mat-label>
+            <input matInput [matDatepicker]="fromPicker" formControlName="dateFrom">
+            <mat-datepicker-toggle matSuffix [for]="fromPicker"></mat-datepicker-toggle>
+            <mat-datepicker #fromPicker></mat-datepicker>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Fecha Hasta</mat-label>
+            <input matInput [matDatepicker]="toPicker" formControlName="dateTo">
+            <mat-datepicker-toggle matSuffix [for]="toPicker"></mat-datepicker-toggle>
+            <mat-datepicker #toPicker></mat-datepicker>
+          </mat-form-field>
+        </div>
+
+        <div class="filters-row">
+          <mat-form-field>
+            <mat-label>Estado</mat-label>
+            <mat-select formControlName="status">
+              <mat-option value="all">Todos los Estados</mat-option>
+              <mat-option value="completed">Completado</mat-option>
+              <mat-option value="partial">Parcial</mat-option>
+              <mat-option value="missed">Perdido</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Asignado a</mat-label>
+            <mat-select formControlName="assignedTo">
+              <mat-option value="">Todos los Usuarios</mat-option>
+              <mat-option *ngFor="let member of householdMembers" [value]="member._id">
+                {{ member.name }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Habitación/Categoría</mat-label>
+            <mat-select formControlName="emoji">
+              <mat-option value="">Todas las Categorías</mat-option>
+              <mat-option *ngFor="let emoji of availableEmojis" [value]="emoji">
+                {{ emoji }} {{ emoji }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <div class="filter-actions">
+            <button mat-stroked-button type="button" (click)="clearFilters()">
+              <mat-icon>clear</mat-icon>
+              Limpiar
+            </button>
+          </div>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- History Content -->
+  <div class="history-content" *ngIf="!loading && !error">
+    <!-- View Controls -->
+    <div class="view-controls">
+      <div class="results-info">
+        <span class="results-count">{{ filteredTasks.length }} tareas encontradas</span>
+      </div>
+
+      <div class="controls-right">
+        <div class="view-mode-toggle">
+          <mat-button-toggle-group [(value)]="viewMode" (change)="onViewModeChange($event.value)">
+            <mat-button-toggle value="list">
+              <mat-icon>view_list</mat-icon>
+              Lista
+            </mat-button-toggle>
+            <mat-button-toggle value="timeline">
+              <mat-icon>timeline</mat-icon>
+              Cronología
+            </mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+
+        <div class="sort-controls">
+          <span class="sort-label">Ordenar por:</span>
+          <button mat-button 
+                  [class.active]="sortBy === 'date'"
+                  (click)="onSortChange('date')">
+            Fecha
+            <mat-icon *ngIf="sortBy === 'date'">
+              {{ sortDirection === 'asc' ? 'arrow_upward' : 'arrow_downward' }}
+            </mat-icon>
+          </button>
+          <button mat-button 
+                  [class.active]="sortBy === 'points'"
+                  (click)="onSortChange('points')">
+            Puntos
+            <mat-icon *ngIf="sortBy === 'points'">
+              {{ sortDirection === 'asc' ? 'arrow_upward' : 'arrow_downward' }}
+            </mat-icon>
+          </button>
+          <button mat-button 
+                  [class.active]="sortBy === 'user'"
+                  (click)="onSortChange('user')">
+            Usuario
+            <mat-icon *ngIf="sortBy === 'user'">
+              {{ sortDirection === 'asc' ? 'arrow_upward' : 'arrow_downward' }}
+            </mat-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- List View -->
+    <div class="history-list" *ngIf="viewMode === 'list'">
+      <mat-card class="task-card" 
+                *ngFor="let task of getPaginatedTasks()" 
+                [class]="task.status">
+        <div class="task-content">
+          <div class="task-main">
+            <div class="task-header">
+              <div class="task-title">
+                <span class="task-emoji" *ngIf="task.emoji">{{ task.emoji }}</span>
+                <span class="task-name">{{ task.name }}</span>
+                <mat-chip class="status-chip" [class]="task.status">
+                  {{ task.status | titlecase }}
+                </mat-chip>
+              </div>
+              <div class="task-points">
+                <mat-chip class="points-chip">
+                  <mat-icon>stars</mat-icon>
+                  {{ task.points }} ptos
+                </mat-chip>
+              </div>
+            </div>
+
+            <div class="task-details">
+              <div class="detail-item">
+                <mat-icon>person</mat-icon>
+                <span>{{ getUserName(task.assignedTo?._id) }}</span>
+              </div>
+              <div class="detail-item">
+                <mat-icon>schedule</mat-icon>
+                <span>{{ formatDate(task.completedAt) }}</span>
+              </div>
+              <div class="detail-item">
+                <mat-icon>access_time</mat-icon>
+                <span>{{ getRelativeDate(task.completedAt) }}</span>
+              </div>
+              <div class="detail-item" *ngIf="task.completionTime">
+                <mat-icon>timer</mat-icon>
+                <span>{{ task.completionTime }}min</span>
+              </div>
+            </div>
+
+            <div class="task-description" *ngIf="task.description">
+              {{ task.description }}
+            </div>
+          </div>
+        </div>
+      </mat-card>
+    </div>
+
+    <!-- Timeline View -->
+    <div class="history-timeline" *ngIf="viewMode === 'timeline'">
+      <div class="timeline-container">
+        <div class="timeline-item" 
+             *ngFor="let task of getPaginatedTasks(); let i = index"
+             [class]="task.status">
+          <div class="timeline-marker">
+            <div class="marker-dot" [style.background-color]="getStatusColor(task.status)"></div>
+          </div>
+          <div class="timeline-content">
+            <mat-card class="timeline-card">
+              <div class="timeline-header">
+                <div class="timeline-title">
+                  <span class="task-emoji" *ngIf="task.emoji">{{ task.emoji }}</span>
+                  <span class="task-name">{{ task.name }}</span>
+                </div>
+                <div class="timeline-time">
+                  {{ getRelativeDate(task.completedAt) }}
+                </div>
+              </div>
+              <div class="timeline-body">
+                <div class="timeline-info">
+                  <span class="user-info">
+                    <mat-icon>person</mat-icon>
+                    {{ getUserName(task.assignedTo?._id) }}
+                  </span>
+                  <span class="points-info">
+                    <mat-icon>stars</mat-icon>
+                    {{ task.points }} puntos
+                  </span>
+                  <mat-chip class="status-chip" [class]="task.status">
+                    {{ task.status | titlecase }}
+                  </mat-chip>
+                </div>
+                <div class="timeline-description" *ngIf="task.description">
+                  {{ task.description }}
+                </div>
+                <div class="timeline-date">
+                  {{ formatDate(task.completedAt) }}
+                </div>
+              </div>
+            </mat-card>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination-container" *ngIf="totalPages > 1">
+      <mat-paginator 
+        [length]="filteredTasks.length"
+        [pageSize]="pageSize"
+        [pageIndex]="currentPage"
+        [pageSizeOptions]="[10, 20, 50, 100]"
+        (page)="onPageChange($event.pageIndex)"
+        showFirstLastButtons>
+      </mat-paginator>
+    </div>
+
+    <!-- No Results -->
+    <div class="no-history" *ngIf="filteredTasks.length === 0">
+      <mat-card>
+        <div class="no-history-content">
+          <mat-icon class="no-history-icon">history</mat-icon>
+          <h3>No se encontraron tareas completadas</h3>
+          <p>Ninguna tarea coincide con tus filtros actuales. Intenta ajustar tus criterios de búsqueda o completa algunas tareas primero.</p>
+          <div class="no-history-actions">
+            <button mat-raised-button color="primary" (click)="navigateToTasks()">
+              <mat-icon>add_task</mat-icon>
+              Ir a Tareas
+            </button>
+            <button mat-stroked-button (click)="clearFilters()">
+              <mat-icon>clear</mat-icon>
+              Limpiar Filtros
+            </button>
+          </div>
+        </div>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <mat-spinner diameter="50"></mat-spinner>
+    <p>Cargando historial de tareas...</p>
+  </div>
+
+  <!-- Error State -->
+  <div class="error-container" *ngIf="error">
+    <mat-card>
+      <div class="error-content">
+        <mat-icon class="error-icon">error_outline</mat-icon>
+        <h3>Error al Cargar el Historial</h3>
+        <p>{{ error }}</p>
+        <div class="error-actions">
+          <button mat-raised-button color="primary" (click)="refresh()">
+            <mat-icon>refresh</mat-icon>
+            Intentar de nuevo
+          </button>
+          <button mat-stroked-button (click)="navigateToDashboard()">
+            <mat-icon>dashboard</mat-icon>
+            Ir al Panel
+          </button>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+</div>

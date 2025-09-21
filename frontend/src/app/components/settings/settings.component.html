@@ -1,0 +1,335 @@
+<div class="settings-container">
+  <div class="settings-header">
+    <div class="header-content">
+      <h1>Configuración</h1>
+      <div class="header-actions">
+        <button mat-raised-button color="primary" (click)="navigateToDashboard()">
+          <mat-icon>arrow_back</mat-icon>
+          Volver al Panel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <mat-tab-group class="settings-tabs">
+    <!-- Profile Tab -->
+    <mat-tab label="Perfil">
+      <div class="tab-content">
+        <div class="settings-section">
+          <h2>Información Personal</h2>
+          
+          <form [formGroup]="profileForm" (ngSubmit)="updateProfile()" class="settings-form">
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Nombre Completo</mat-label>
+                <input matInput formControlName="name" placeholder="Ingresa tu nombre completo">
+                <mat-error *ngIf="profileForm.get('name')?.hasError('required')">
+                  El nombre es requerido
+                </mat-error>
+              </mat-form-field>
+            </div>
+
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Email</mat-label>
+                <input matInput type="email" formControlName="email" placeholder="Ingresa tu correo electrónico">
+                <mat-error *ngIf="profileForm.get('email')?.hasError('required')">
+                  El correo electrónico es requerido
+                </mat-error>
+                <mat-error *ngIf="profileForm.get('email')?.hasError('email')">
+                  Por favor ingresa un correo electrónico válido
+                </mat-error>
+              </mat-form-field>
+            </div>
+
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="half-width">
+                <mat-label>Tema</mat-label>
+                <mat-select formControlName="theme">
+                  <mat-option *ngFor="let theme of themes" [value]="theme.value">
+                    {{ theme.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="half-width">
+                <mat-label>Idioma</mat-label>
+                <mat-select formControlName="language">
+                  <mat-option *ngFor="let lang of languages" [value]="lang.value">
+                    {{ lang.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Zona Horaria</mat-label>
+                <mat-select formControlName="timezone">
+                  <mat-option *ngFor="let tz of timezones" [value]="tz.value">
+                    {{ tz.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <div class="form-actions">
+              <button mat-raised-button color="primary" type="submit" [disabled]="profileForm.invalid || loading">
+                <mat-icon>save</mat-icon>
+                Guardar Cambios
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </mat-tab>
+
+    <!-- Household Tab -->
+    <mat-tab label="Hogar" *ngIf="isAdmin()">
+      <div class="tab-content">
+        <div class="settings-section">
+          <h2>Configuración del Hogar</h2>
+          
+          <form [formGroup]="householdForm" (ngSubmit)="updateHouseholdSettings()" class="settings-form">
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Nombre del Hogar</mat-label>
+                <input matInput formControlName="name" placeholder="Ingresa el nombre del hogar">
+                <mat-error *ngIf="householdForm.get('name')?.hasError('required')">
+                  El nombre del hogar es requerido
+                </mat-error>
+              </mat-form-field>
+            </div>
+
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Descripción</mat-label>
+                <textarea matInput formControlName="description" rows="3" placeholder="Describe tu hogar"></textarea>
+              </mat-form-field>
+            </div>
+
+            <div class="form-actions">
+              <button mat-raised-button color="primary" type="submit" [disabled]="householdForm.invalid || loading">
+                <mat-icon>save</mat-icon>
+                Guardar Cambios
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="settings-section">
+          <h2>Configuración de Tareas</h2>
+          
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>La Semana Comienza En</mat-label>
+              <mat-select formControlName="weekStartsOn" [formGroup]="householdForm">
+                <mat-option *ngFor="let day of weekDays" [value]="day.value">
+                  {{ day.label }}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="half-width">
+              <mat-label>Puntos Predeterminados de Tarea</mat-label>
+              <input matInput type="number" formControlName="defaultTaskPoints" min="1" max="100" [formGroup]="householdForm">
+            </mat-form-field>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h2>Gestión de Invitaciones</h2>
+          
+          <div class="invite-section" *ngIf="householdSettings">
+            <div class="invite-code-section">
+              <h3>Código de Invitación del Hogar</h3>
+              <mat-form-field appearance="outline" class="invite-code-field">
+                <mat-label>Código de Invitación</mat-label>
+                <input matInput [value]="getInviteCodeValue()" readonly>
+                <button mat-icon-button matSuffix (click)="copyInviteCode()" matTooltip="Copiar código de invitación">
+                  <mat-icon>content_copy</mat-icon>
+                </button>
+              </mat-form-field>
+              <button mat-raised-button color="accent" (click)="generateNewInviteCode()">
+                <mat-icon>refresh</mat-icon>
+                Generar Nuevo Código
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </mat-tab>
+
+    <!-- Notifications Tab -->
+    <mat-tab label="Notificaciones">
+      <div class="tab-content">
+        <div class="settings-section">
+          <h2>Preferencias de Notificación</h2>
+          
+          <div class="notification-options">
+            <mat-checkbox formControlName="notifications" [formGroup]="profileForm">
+              Habilitar notificaciones push
+            </mat-checkbox>
+            <mat-checkbox formControlName="emailReminders" [formGroup]="profileForm">
+              Recordatorios por correo para tareas
+            </mat-checkbox>
+          </div>
+
+          <div class="form-actions">
+            <button mat-raised-button color="primary" (click)="updateProfile()" [disabled]="loading">
+              <mat-icon>save</mat-icon>
+              Guardar Preferencias
+            </button>
+          </div>
+        </div>
+      </div>
+    </mat-tab>
+
+    <!-- Security Tab -->
+    <mat-tab label="Seguridad">
+      <div class="tab-content">
+        <div class="settings-section">
+          <h2>Cambiar Contraseña</h2>
+          
+          <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="settings-form">
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Contraseña Actual</mat-label>
+                <input matInput type="password" formControlName="currentPassword" placeholder="Ingresa tu contraseña actual">
+                <mat-error *ngIf="passwordForm.get('currentPassword')?.hasError('required')">
+                  La contraseña actual es requerida
+                </mat-error>
+              </mat-form-field>
+            </div>
+
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Nueva Contraseña</mat-label>
+                <input matInput type="password" formControlName="newPassword" placeholder="Ingresa tu nueva contraseña">
+                <mat-error *ngIf="passwordForm.get('newPassword')?.hasError('required')">
+                  La nueva contraseña es requerida
+                </mat-error>
+              </mat-form-field>
+            </div>
+
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Confirmar Nueva Contraseña</mat-label>
+                <input matInput type="password" formControlName="confirmPassword" placeholder="Confirma tu nueva contraseña">
+                <mat-error *ngIf="passwordForm.get('confirmPassword')?.hasError('required')">
+                  Por favor confirma tu contraseña
+                </mat-error>
+              </mat-form-field>
+            </div>
+
+            <div class="form-actions">
+              <button mat-raised-button color="primary" type="submit" [disabled]="passwordForm.invalid || loading">
+                <mat-icon>security</mat-icon>
+                Cambiar Contraseña
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="settings-section">
+          <h2>Acciones de Cuenta</h2>
+          
+          <div class="account-actions">
+            <button mat-stroked-button color="warn" (click)="logout()">
+              <mat-icon>logout</mat-icon>
+              Cerrar Sesión
+            </button>
+          </div>
+        </div>
+      </div>
+    </mat-tab>
+
+    <!-- Members Tab -->
+    <mat-tab label="Miembros" *ngIf="isAdmin()">
+      <div class="tab-content">
+        <div class="settings-section">
+          <h2>Miembros del Hogar</h2>
+          
+          <div class="members-list" *ngIf="getMembers().length > 0">
+            <div class="member-card" *ngFor="let member of getMembers()">
+              <div class="member-avatar">
+                <mat-icon>person</mat-icon>
+              </div>
+              <div class="member-info">
+                <h4>{{ member.name }}</h4>
+                <p>{{ member.email }}</p>
+                <span class="member-role">{{ getRoleLabel(member.role) }}</span>
+              </div>
+              <div class="member-stats">
+                <div class="stat">
+                  <span class="stat-value">{{ member.totalPoints || 0 }}</span>
+                  <span class="stat-label">Puntos</span>
+                </div>
+              </div>
+              <div class="member-actions" *ngIf="canRemoveMember(member._id)">
+                <button mat-icon-button color="warn" (click)="removeMember(member._id)" matTooltip="Eliminar miembro">
+                  <mat-icon>person_remove</mat-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="empty-state" *ngIf="getMembers().length === 0">
+            <mat-icon>group</mat-icon>
+            <h3>No se Encontraron Miembros</h3>
+            <p>Invita miembros a tu hogar para comenzar</p>
+          </div>
+
+          <div class="pending-invites" *ngIf="pendingInvites.length > 0">
+            <h3>Invitaciones Pendientes</h3>
+            <div class="invite-card" *ngFor="let invite of pendingInvites">
+              <div class="invite-info">
+                <h4>{{ invite.email }}</h4>
+                <p>Invitado {{ formatDate(invite.createdAt) }}</p>
+              </div>
+              <div class="invite-actions">
+                <button mat-icon-button color="primary" (click)="resendInvite(invite._id)" matTooltip="Reenviar invitación">
+                  <mat-icon>send</mat-icon>
+                </button>
+                <button mat-icon-button color="warn" (click)="cancelInvite(invite._id)" matTooltip="Cancelar invitación">
+                  <mat-icon>cancel</mat-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="danger-zone" *ngIf="isAdmin()">
+          <h3>Zona de Peligro</h3>
+          <div class="danger-actions">
+            <button mat-stroked-button color="warn" (click)="leaveHousehold()">
+              <mat-icon>exit_to_app</mat-icon>
+              Abandonar Hogar
+            </button>
+            <button mat-stroked-button color="warn" (click)="deleteAccount()">
+              <mat-icon>delete_forever</mat-icon>
+              Eliminar Cuenta
+            </button>
+          </div>
+        </div>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" *ngIf="loading">
+    <mat-spinner diameter="50"></mat-spinner>
+    <p>Cargando...</p>
+  </div>
+
+  <!-- Error Container -->
+  <div class="error-container" *ngIf="error && !loading">
+    <mat-icon class="error-icon">error_outline</mat-icon>
+    <h3>No se Pudieron Cargar las Configuraciones</h3>
+    <p>{{ error }}</p>
+    <button mat-raised-button color="primary" (click)="refresh()">
+      <mat-icon>refresh</mat-icon>
+      Intentar de Nuevo
+    </button>
+  </div>
+</div>

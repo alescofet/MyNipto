@@ -1,0 +1,36 @@
+{
+  "name": "mynipto",
+  "version": "1.0.0",
+  "description": "MyNipto - Household Task Tracking Application",
+  "main": "index.js",
+  "scripts": {
+    "dev:backend": "cd backend && npm run start",
+    "dev:frontend": "cd frontend && ng serve",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && ng build",
+    "start:backend": "cd backend && npm start",
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install && cd ../mobile && npm install",
+    "build:mobile": "node build-mobile.js",
+    "mobile:prepare": "cd mobile && cordova prepare",
+    "mobile:build": "npm run build:mobile && cd mobile && cordova build",
+    "mobile:android": "npm run build:mobile && cd mobile && cordova run android",
+    "mobile:ios": "npm run build:mobile && cd mobile && cordova run ios",
+    "mobile:emulate:android": "npm run build:mobile && cd mobile && cordova emulate android",
+    "mobile:emulate:ios": "npm run build:mobile && cd mobile && cordova emulate ios",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "household",
+    "tasks",
+    "tracking",
+    "angular",
+    "nodejs",
+    "mongodb",
+    "cordova"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^1.12.2"
+  }
+}

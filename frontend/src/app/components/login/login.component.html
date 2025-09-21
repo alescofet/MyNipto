@@ -1,0 +1,200 @@
+<div class="login-container">
+  <div class="login-content">
+    <!-- Background Elements -->
+    <div class="background-shapes">
+      <div class="shape shape-1"></div>
+      <div class="shape shape-2"></div>
+      <div class="shape shape-3"></div>
+    </div>
+
+    <!-- Login Card -->
+    <mat-card class="login-card">
+      <!-- Header -->
+      <div class="login-header">
+        <div class="logo">
+          <mat-icon class="logo-icon">home</mat-icon>
+          <h1>MyNipto</h1>
+        </div>
+        <div class="welcome-text">
+          <h2>{{ getWelcomeMessage() }}</h2>
+          <p>Inicia sesión para gestionar las tareas de tu hogar</p>
+        </div>
+      </div>
+
+      <!-- Login Form -->
+      <mat-card-content>
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" (keydown)="onEnterKey($event)">
+          <!-- Email Field -->
+          <div class="form-field">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Correo Electrónico</mat-label>
+              <input 
+                matInput 
+                type="email" 
+                formControlName="email" 
+                placeholder="Ingresa tu correo electrónico"
+                (input)="onInputChange()"
+                autocomplete="email">
+              <mat-icon matSuffix>email</mat-icon>
+              <mat-error *ngIf="shouldShowError('email')">
+                {{ getErrorMessage('email') }}
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <!-- Password Field -->
+          <div class="form-field">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Contraseña</mat-label>
+              <input 
+                matInput 
+                [type]="hidePassword ? 'password' : 'text'" 
+                formControlName="password" 
+                placeholder="Ingresa tu contraseña"
+                (input)="onInputChange()"
+                autocomplete="current-password">
+              <button 
+                mat-icon-button 
+                matSuffix 
+                type="button"
+                (click)="togglePasswordVisibility()"
+                [attr.aria-label]="'Hide password'"
+                [attr.aria-pressed]="!hidePassword">
+                <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+              <mat-error *ngIf="shouldShowError('password')">
+                {{ getErrorMessage('password') }}
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <!-- Remember Me & Forgot Password -->
+          <div class="form-options">
+            <mat-checkbox formControlName="rememberMe" class="remember-me">
+              Recordarme
+            </mat-checkbox>
+            <button 
+              type="button" 
+              mat-button 
+              class="forgot-password" 
+              (click)="navigateToForgotPassword()">
+              ¿Olvidaste tu contraseña?
+            </button>
+          </div>
+
+          <!-- Error Message -->
+          <div class="error-message" *ngIf="error">
+            <mat-icon>error_outline</mat-icon>
+            <span>{{ error }}</span>
+          </div>
+
+          <!-- Login Button -->
+          <div class="form-actions">
+            <button 
+              mat-raised-button 
+              color="primary" 
+              type="submit" 
+              class="login-button"
+              [disabled]="loading || !isFormValid()">
+              <mat-spinner *ngIf="loading" diameter="20" class="button-spinner"></mat-spinner>
+              <mat-icon *ngIf="!loading">login</mat-icon>
+              {{ getLoginButtonText() }}
+            </button>
+          </div>
+        </form>
+
+        <!-- Divider -->
+        <div class="divider">
+          <span>o</span>
+        </div>
+
+        <!-- Social Login (Future Implementation) -->
+        <div class="social-login">
+          <button 
+            mat-stroked-button 
+            class="social-button google-button" 
+            (click)="loginWithGoogle()"
+            disabled>
+            <img src="assets/icons/google.svg" alt="Google" class="social-icon">
+            Continuar con Google
+          </button>
+          
+          <button 
+            mat-stroked-button 
+            class="social-button facebook-button" 
+            (click)="loginWithFacebook()"
+            disabled>
+            <img src="assets/icons/facebook.svg" alt="Facebook" class="social-icon">
+            Continuar con Facebook
+          </button>
+        </div>
+
+        <!-- Demo Login -->
+        <div class="demo-section">
+          <p class="demo-text">Para propósitos de prueba:</p>
+          <button 
+            type="button" 
+            mat-stroked-button 
+            color="accent" 
+            (click)="loginAsDemo()"
+            class="demo-button">
+            Cargar Credenciales de Prueba
+          </button>
+        </div>
+      </mat-card-content>
+
+      <!-- Footer -->
+      <div class="login-footer">
+        <!-- Sign Up Link -->
+        <div class="signup-link">
+          <p>¿No tienes una cuenta? 
+            <button 
+              type="button" 
+              mat-button 
+              color="primary" 
+              (click)="navigateToSignup()">
+              Regístrate aquí
+            </button>
+          </p>
+        </div>
+      </div>
+    </mat-card>
+
+    <!-- App Info -->
+    <div class="app-info">
+      <div class="features">
+        <div class="feature">
+          <mat-icon>task_alt</mat-icon>
+          <span>Gestión de Tareas</span>
+        </div>
+        <div class="feature">
+          <mat-icon>people</mat-icon>
+          <span>Colaboración Familiar</span>
+        </div>
+        <div class="feature">
+          <mat-icon>emoji_events</mat-icon>
+          <span>Sistema de Recompensas</span>
+        </div>
+        <div class="feature">
+          <mat-icon>calendar_today</mat-icon>
+          <span>Programación Inteligente</span>
+        </div>
+      </div>
+      
+      <div class="app-info">
+        <h3>MyNipto</h3>
+        <p class="tagline">Optimiza la gestión de tu hogar</p>
+      </div>
+      
+      <div class="app-description">
+          <h3>Organiza tu Hogar</h3>
+          <p>Gestiona tareas, rastrea recompensas y mantén a tu familia organizada con nuestra plataforma intuitiva.</p>
+        </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" *ngIf="loading">
+    <mat-spinner diameter="50"></mat-spinner>
+  </div>
+</div>

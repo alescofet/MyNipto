@@ -1,0 +1,419 @@
+<div class="stats-container">
+  <!-- Header -->
+  <div class="stats-header">
+    <div class="header-content">
+      <h1>📊 Estadísticas del Hogar</h1>
+      <p>Rastrea el rendimiento y progreso de tu hogar</p>
+    </div>
+    <div class="header-actions">
+      <button mat-raised-button color="primary" (click)="refresh()" [disabled]="loading">
+        <mat-icon>refresh</mat-icon>
+        Actualizar
+      </button>
+      <button mat-stroked-button (click)="exportStats()" [disabled]="loading">
+        <mat-icon>download</mat-icon>
+        Exportar
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <mat-card class="filters-card">
+    <form [formGroup]="filterForm" class="filters-form">
+      <mat-form-field appearance="outline">
+        <mat-label>Período de Tiempo</mat-label>
+        <mat-select formControlName="period" (selectionChange)="onPeriodChange()">
+          <mat-option value="week">Última Semana</mat-option>
+          <mat-option value="month">Último Mes</mat-option>
+          <mat-option value="quarter">Último Trimestre</mat-option>
+          <mat-option value="year">Último Año</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Fecha Desde</mat-label>
+        <input matInput [matDatepicker]="fromPicker" formControlName="dateFrom">
+        <mat-datepicker-toggle matSuffix [for]="fromPicker"></mat-datepicker-toggle>
+        <mat-datepicker #fromPicker></mat-datepicker>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Fecha Hasta</mat-label>
+        <input matInput [matDatepicker]="toPicker" formControlName="dateTo">
+        <mat-datepicker-toggle matSuffix [for]="toPicker"></mat-datepicker-toggle>
+        <mat-datepicker #toPicker></mat-datepicker>
+      </mat-form-field>
+    </form>
+  </mat-card>
+
+  <!-- View Tabs -->
+  <mat-tab-group [(selectedIndex)]="selectedView" class="stats-tabs">
+    <!-- Overview Tab -->
+    <mat-tab label="Resumen">
+      <div class="overview-content">
+        <!-- Household Summary -->
+        <div class="summary-cards">
+          <mat-card class="summary-card">
+            <mat-card-header>
+              <mat-card-title>📋 Total de Tareas</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="stat-value">{{ householdStats.totalTasks }}</div>
+              <div class="stat-label">Tareas Creadas</div>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="summary-card">
+            <mat-card-header>
+              <mat-card-title>✅ Completadas</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="stat-value">{{ householdStats.completedTasks }}</div>
+              <div class="stat-label">{{ formatPercentage(householdStats.completedTasks / householdStats.totalTasks * 100) }} Completado</div>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="summary-card">
+            <mat-card-header>
+              <mat-card-title>⭐ Total de Puntos</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="stat-value">{{ householdStats.totalPoints }}</div>
+              <div class="stat-label">Puntos Ganados</div>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="summary-card">
+            <mat-card-header>
+              <mat-card-title>📈 Tasa Promedio</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="stat-value">{{ formatPercentage(householdStats.averageCompletionRate) }}</div>
+              <div class="stat-label">Tasa de Finalización</div>
+            </mat-card-content>
+          </mat-card>
+        </div>
+
+        <!-- Key Insights -->
+        <mat-card class="insights-card">
+          <mat-card-header>
+            <mat-card-title>🎯 Insights Clave</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="insights-grid">
+              <div class="insight-item">
+                <mat-icon>person</mat-icon>
+                <div class="insight-content">
+                  <div class="insight-label">Miembro Más Activo</div>
+                  <div class="insight-value">{{ householdStats.mostActiveUser || 'Sin datos' }}</div>
+                </div>
+              </div>
+
+              <div class="insight-item">
+                <mat-icon>calendar_today</mat-icon>
+                <div class="insight-content">
+                  <div class="insight-label">Día Más Productivo</div>
+                  <div class="insight-value">{{ householdStats.mostProductiveDay || 'Sin datos' }}</div>
+                </div>
+              </div>
+
+              <div class="insight-item">
+                <span class="emoji-icon">{{ householdStats.mostPopularEmoji || '📝' }}</span>
+                <div class="insight-content">
+                  <div class="insight-label">Categoría Más Popular</div>
+                  <div class="insight-value">{{ householdStats.mostPopularEmoji || 'Sin datos' }}</div>
+                </div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <!-- User Comparison Chart -->
+        <mat-card class="chart-card">
+          <mat-card-header>
+            <mat-card-title>👥 Comparación de Miembros</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="user-comparison">
+              <div class="comparison-item" *ngFor="let user of userStats">
+                <div class="user-info">
+                  <div class="user-name">{{ user.name }}</div>
+                  <div class="user-stats">
+                    <span class="stat">{{ user.completedTasks }} tareas</span>
+                    <span class="stat">{{ user.totalPoints }} pts</span>
+                    <span class="stat">{{ formatPercentage(user.completionRate) }}</span>
+                  </div>
+                </div>
+                <div class="progress-bar">
+                  <mat-progress-bar 
+                    mode="determinate" 
+                    [value]="user.completionRate"
+                    [color]="user.completionRate >= 80 ? 'primary' : user.completionRate >= 60 ? 'accent' : 'warn'">
+                  </mat-progress-bar>
+                </div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </mat-tab>
+
+    <!-- Users Tab -->
+    <mat-tab label="Usuarios">
+      <div class="users-content">
+        <!-- User Selection -->
+        <div class="user-selection">
+          <mat-chip-set>
+            <mat-chip 
+              *ngFor="let user of userStats" 
+              (click)="onUserSelect(user.userId)"
+              [class.selected]="selectedUser === user.userId">
+              {{ user.name }}
+            </mat-chip>
+          </mat-chip-set>
+        </div>
+
+        <!-- Selected User Details -->
+        <div *ngIf="getSelectedUserStats() as user" class="user-details">
+          <mat-card class="user-detail-card">
+            <mat-card-header>
+              <mat-card-title>Rendimiento de {{ user.name }}</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="user-stats-grid">
+                <div class="stat-item">
+                  <div class="stat-icon">📋</div>
+                  <div class="stat-info">
+                    <div class="stat-value">{{ user.totalTasks }}</div>
+                    <div class="stat-label">Total de Tareas</div>
+                  </div>
+                </div>
+
+                <div class="stat-item">
+                  <div class="stat-icon">✅</div>
+                  <div class="stat-info">
+                    <div class="stat-value">{{ user.completedTasks }}</div>
+                    <div class="stat-label">Completadas</div>
+                  </div>
+                </div>
+
+                <div class="stat-item">
+                  <div class="stat-icon">⭐</div>
+                  <div class="stat-info">
+                    <div class="stat-value">{{ user.totalPoints }}</div>
+                    <div class="stat-label">Total de Puntos</div>
+                  </div>
+                </div>
+
+                <div class="stat-item">
+                  <div class="stat-icon">📊</div>
+                  <div class="stat-info">
+                    <div class="stat-value">{{ formatPercentage(user.completionRate) }}</div>
+                    <div class="stat-label">Tasa de Éxito</div>
+                  </div>
+                </div>
+
+                <div class="stat-item">
+                  <div class="stat-icon">🔥</div>
+                  <div class="stat-info">
+                    <div class="stat-value">{{ user.streak }}</div>
+                    <div class="stat-label">Racha de Días</div>
+                  </div>
+                </div>
+
+                <div class="stat-item">
+                  <div class="stat-icon">{{ user.favoriteEmoji || '📝' }}</div>
+                  <div class="stat-info">
+                    <div class="stat-value">Favorita</div>
+                    <div class="stat-label">Categoría</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- User's Emoji Breakdown -->
+              <div class="emoji-breakdown">
+                <h3>Desglose por Categorías</h3>
+                <div class="emoji-stats">
+                  <div class="emoji-stat" *ngFor="let emoji of user.tasksByEmoji | keyvalue">
+                    <span class="emoji">{{ emoji.key }}</span>
+                    <div class="emoji-info">
+                      <div class="emoji-count">{{ emoji.value }} tareas</div>
+                      <div class="emoji-points">{{ user.pointsByEmoji[emoji.key] || 0 }} puntos</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        </div>
+
+        <!-- All Users Overview -->
+        <div *ngIf="!selectedUser" class="all-users-overview">
+          <div class="user-cards">
+            <mat-card class="user-card" *ngFor="let user of userStats" (click)="onUserSelect(user.userId)">
+              <mat-card-header>
+                <mat-card-title>{{ user.name }}</mat-card-title>
+                <mat-card-subtitle>{{ user.favoriteEmoji || '📝' }} {{ formatPercentage(user.completionRate) }} éxito</mat-card-subtitle>
+              </mat-card-header>
+              <mat-card-content>
+                <div class="user-quick-stats">
+                  <div class="quick-stat">
+                    <span class="value">{{ user.completedTasks }}</span>
+                    <span class="label">Tareas</span>
+                  </div>
+                  <div class="quick-stat">
+                    <span class="value">{{ user.totalPoints }}</span>
+                    <span class="label">Puntos</span>
+                  </div>
+                  <div class="quick-stat">
+                    <span class="value">{{ user.streak }}</span>
+                    <span class="label">Racha</span>
+                  </div>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </div>
+      </div>
+    </mat-tab>
+
+    <!-- Trends Tab -->
+    <mat-tab label="Tendencias">
+      <div class="trends-content">
+        <!-- Completion Trends -->
+        <mat-card class="chart-card">
+          <mat-card-header>
+            <mat-card-title>📈 Tendencias de Finalización</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="trend-chart">
+              <div class="trend-item" *ngFor="let trend of completionTrendData">
+                <div class="trend-date">{{ trend.date }}</div>
+                <div class="trend-bar">
+                  <div class="trend-progress" [style.width.%]="trend.rate"></div>
+                </div>
+                <div class="trend-stats">
+                  <span>{{ trend.completed }}/{{ trend.total }}</span>
+                  <span>({{ formatPercentage(trend.rate) }})</span>
+                </div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <!-- Weekly Progress -->
+        <mat-card class="chart-card">
+          <mat-card-header>
+            <mat-card-title>📅 Actividad Semanal</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="weekly-chart">
+              <div class="day-column" *ngFor="let dayData of weeklyProgressData">
+                <div class="day-label">{{ dayData.day }}</div>
+                <div class="day-bars">
+                  <div class="user-bar" *ngFor="let user of userStats">
+                    <div class="bar-label">{{ user.name }}</div>
+                    <div class="bar-container">
+                      <div class="bar" [style.height.px]="(dayData[user.name] || 0) * 10"></div>
+                    </div>
+                    <div class="bar-value">{{ dayData[user.name] || 0 }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </mat-tab>
+
+    <!-- Emojis Tab -->
+    <mat-tab label="Categorías">
+      <div class="emojis-content">
+        <!-- Emoji Statistics -->
+        <mat-card class="emoji-stats-card">
+          <mat-card-header>
+            <mat-card-title>📊 Rendimiento por Categorías</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="emoji-stats-grid">
+              <div class="emoji-stat-item" *ngFor="let stat of householdStats.emojiStats">
+                <div class="emoji-icon">{{ stat.emoji }}</div>
+                <div class="emoji-details">
+                  <div class="emoji-name">{{ stat.emoji }}</div>
+                  <div class="emoji-metrics">
+                    <div class="metric">
+                      <span class="metric-value">{{ stat.count }}</span>
+                      <span class="metric-label">tareas</span>
+                    </div>
+                    <div class="metric">
+                      <span class="metric-value">{{ stat.points }}</span>
+                      <span class="metric-label">puntos</span>
+                    </div>
+                    <div class="metric">
+                      <span class="metric-value">{{ Math.round(stat.points / stat.count) || 0 }}</span>
+                      <span class="metric-label">pts prom</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="emoji-progress">
+                  <mat-progress-bar 
+                    mode="determinate" 
+                    [value]="(stat.count / householdStats.completedTasks) * 100">
+                  </mat-progress-bar>
+                </div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <!-- Category Distribution -->
+        <mat-card class="distribution-card">
+          <mat-card-header>
+            <mat-card-title>🥧 Distribución de Categorías</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="distribution-chart">
+              <div class="distribution-item" *ngFor="let item of emojiDistributionData">
+                <div class="item-emoji">{{ item.name }}</div>
+                <div class="item-bar">
+                  <div class="bar-fill" [style.width.%]="(item.value / householdStats.completedTasks) * 100"></div>
+                </div>
+                <div class="item-stats">
+                  <span>{{ item.value }} ({{ formatPercentage((item.value / householdStats.completedTasks) * 100) }})</span>
+                </div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-container">
+    <mat-spinner></mat-spinner>
+    <p>Cargando estadísticas...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !loading" class="error-container">
+    <mat-icon color="warn">error</mat-icon>
+    <h3>No se Pudieron Cargar las Estadísticas</h3>
+    <p>{{ error }}</p>
+    <button mat-raised-button color="primary" (click)="refresh()">
+      <mat-icon>refresh</mat-icon>
+      Intentar de Nuevo
+    </button>
+  </div>
+
+  <!-- No Data State -->
+  <div *ngIf="!loading && !error && householdStats.totalTasks === 0" class="no-data-container">
+    <mat-icon>bar_chart</mat-icon>
+    <h3>No Hay Estadísticas Disponibles</h3>
+    <p>Completa algunas tareas para ver las estadísticas de tu hogar.</p>
+    <button mat-raised-button color="primary" (click)="navigateToTasks()">
+      <mat-icon>add_task</mat-icon>
+      Crear Tareas
+    </button>
+  </div>
+</div>

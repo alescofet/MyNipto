@@ -1,0 +1,446 @@
+<div class="tasks-container">
+  <!-- Header -->
+  <div class="tasks-header">
+    <div class="header-title">
+      <h1>Gestión de Tareas</h1>
+      <p class="subtitle">Gestiona y rastrea todas las tareas del hogar</p>
+    </div>
+    <div class="header-actions">
+      <button mat-raised-button color="primary" (click)="showCreateTaskForm()" class="create-button">
+        <mat-icon aria-label="Agregar nueva tarea">add</mat-icon>
+        Nueva Tarea
+      </button>
+      <button mat-icon-button (click)="refresh()" matTooltip="Actualizar">
+        <mat-icon aria-label="Actualizar tareas">refresh</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="stats-section" *ngIf="!loading">
+    <mat-card class="stat-card total">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon" aria-label="Total de tareas">assignment</mat-icon>
+          <div class="stat-info">
+            <div class="stat-number">{{ taskStats.total }}</div>
+            <div class="stat-label">Total de Tareas</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card pending">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon" aria-label="Tareas pendientes">schedule</mat-icon>
+          <div class="stat-info">
+            <div class="stat-number">{{ taskStats.pending }}</div>
+            <div class="stat-label">Pendientes</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card completed">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon" aria-label="Tareas completadas">check_circle</mat-icon>
+          <div class="stat-info">
+            <div class="stat-number">{{ taskStats.completed }}</div>
+            <div class="stat-label">Completadas</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card overdue">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon" aria-label="Tareas vencidas">warning</mat-icon>
+          <div class="stat-info">
+            <div class="stat-number">{{ taskStats.overdue }}</div>
+            <div class="stat-label">Vencidas</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card completion-rate">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon" aria-label="Tasa de finalización">trending_up</mat-icon>
+          <div class="stat-info">
+            <div class="stat-number">{{ taskStats.completionRate }}%</div>
+            <div class="stat-label">Tasa de Finalización</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Create/Edit Task Form -->
+  <mat-card class="task-form-card" *ngIf="showCreateForm">
+    <mat-card-header>
+      <mat-card-title>
+        {{ editingTask ? 'Editar Tarea' : 'Crear Nueva Tarea' }}
+      </mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="taskForm" (ngSubmit)="editingTask ? updateTask() : createTask()" class="streamlined-form">
+        <!-- Task Name -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Nombre de la Tarea</mat-label>
+          <input matInput formControlName="name" placeholder="Ingresa el nombre de la tarea">
+          <mat-error>{{ getFieldError('name') }}</mat-error>
+        </mat-form-field>
+
+        <!-- Category and Points Row -->
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="form-field">
+            <mat-label>Categoría</mat-label>
+            <mat-select formControlName="category" placeholder="Selecciona categoría">
+              <mat-option value="Hogar">🏠 Hogar</mat-option>
+              <mat-option value="Personal">👤 Personal</mat-option>
+              <mat-option value="Trabajo">💼 Trabajo</mat-option>
+              <mat-option value="Salud">🏥 Salud</mat-option>
+              <mat-option value="Compras">🛒 Compras</mat-option>
+              <mat-option value="Mantenimiento">🔧 Mantenimiento</mat-option>
+              <mat-option value="Otro">📝 Otro</mat-option>
+            </mat-select>
+            <mat-error>{{ getFieldError('category') }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="form-field">
+            <mat-label>Puntos</mat-label>
+            <input matInput type="number" formControlName="points" min="1" max="100" placeholder="10">
+            <mat-error>{{ getFieldError('points') }}</mat-error>
+          </mat-form-field>
+        </div>
+
+        <!-- Interval and Assigned To Row -->
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="form-field">
+            <mat-label>Intervalo</mat-label>
+            <mat-select formControlName="interval" placeholder="Selecciona frecuencia">
+              <mat-option value="daily">Diario</mat-option>
+              <mat-option value="weekly">Semanal</mat-option>
+              <mat-option value="monthly">Mensual</mat-option>
+              <mat-option value="one-time">Una vez</mat-option>
+            </mat-select>
+            <mat-error>{{ getFieldError('interval') }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="form-field">
+            <mat-label>Asignado a</mat-label>
+            <mat-select formControlName="assignedTo" placeholder="Selecciona miembro">
+              <mat-option *ngFor="let member of householdMembers" [value]="member._id">
+                {{ member.name }}
+              </mat-option>
+            </mat-select>
+            <mat-error>{{ getFieldError('assignedTo') }}</mat-error>
+          </mat-form-field>
+        </div>
+
+        <!-- Starting Date -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Fecha de Inicio</mat-label>
+          <input matInput [matDatepicker]="picker" formControlName="startingDate" placeholder="Selecciona fecha de inicio">
+          <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-datepicker #picker></mat-datepicker>
+          <mat-error>{{ getFieldError('startingDate') }}</mat-error>
+        </mat-form-field>
+
+        <div class="form-actions">
+          <button type="button" mat-button (click)="editingTask ? cancelEdit() : cancelCreate()">
+            Cancelar
+          </button>
+          <button type="submit" mat-raised-button color="primary" [disabled]="taskForm.invalid">
+            {{ editingTask ? 'Actualizar Tarea' : 'Crear Tarea' }}
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Filters and Controls -->
+  <mat-card class="filters-card" *ngIf="!loading">
+    <mat-card-content>
+      <form [formGroup]="filterForm" class="filters-form">
+        <div class="filters-row">
+          <mat-form-field appearance="outline" class="search-field">
+            <mat-label>Buscar tareas</mat-label>
+            <input matInput formControlName="search" placeholder="Buscar por nombre o descripción">
+            <mat-icon matSuffix>search</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Habitación</mat-label>
+            <mat-select formControlName="room">
+              <mat-option value="">Todas las habitaciones</mat-option>
+              <mat-option *ngFor="let room of rooms" [value]="room">
+                {{ room }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Emoji</mat-label>
+            <mat-select formControlName="emoji">
+              <mat-option value="">Todos los emojis</mat-option>
+              <mat-option *ngFor="let emoji of emojis" [value]="emoji">
+                {{ emoji }} {{ emoji }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Asignado a</mat-label>
+            <mat-select formControlName="assignedTo">
+              <mat-option value="">Todos los miembros</mat-option>
+              <mat-option *ngFor="let member of householdMembers" [value]="member._id">
+                {{ member.name }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="filters-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Estado</mat-label>
+            <mat-select formControlName="status">
+              <mat-option *ngFor="let option of statusOptions" [value]="option.value">
+                {{ option.label }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Intervalo</mat-label>
+            <mat-select formControlName="intervalType">
+              <mat-option *ngFor="let option of intervalOptions" [value]="option.value">
+                {{ option.label }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <div class="view-controls">
+            <button mat-icon-button (click)="toggleViewMode()" [matTooltip]="viewMode === 'list' ? 'Vista de Cuadrícula' : 'Vista de Lista'">
+              <mat-icon>{{ viewMode === 'list' ? 'grid_view' : 'view_list' }}</mat-icon>
+            </button>
+            <button mat-button (click)="clearFilters()">
+              <mat-icon>clear</mat-icon>
+              Limpiar Filtros
+            </button>
+          </div>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Tasks Content -->
+  <div class="tasks-content" *ngIf="!loading; else loadingTemplate">
+    <!-- Sorting Controls -->
+    <div class="sorting-controls" *ngIf="filteredTasks.length > 0">
+      <span class="results-count">{{ filteredTasks.length }} tarea(s) encontrada(s)</span>
+      <div class="sort-buttons">
+        <span class="sort-label">Ordenar por:</span>
+        <button 
+          mat-button 
+          *ngFor="let field of ['name', 'dueDate', 'points', 'assignedTo']" 
+          (click)="changeSorting(field)"
+          [class.active]="sortBy === field"
+        >
+          {{ field === 'dueDate' ? 'Fecha de vencimiento' : field === 'assignedTo' ? 'Asignado a' : field === 'name' ? 'Nombre' : field === 'points' ? 'Puntos' : (field | titlecase) }}
+          <mat-icon *ngIf="sortBy === field">
+            {{ sortDirection === 'asc' ? 'arrow_upward' : 'arrow_downward' }}
+          </mat-icon>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tasks List View -->
+    <div class="tasks-list" *ngIf="viewMode === 'list' && filteredTasks.length > 0">
+      <mat-card class="task-card" *ngFor="let task of filteredTasks; trackBy: trackByTaskId" [class]="getTaskStatusClass(task)">
+        <mat-card-content>
+          <div class="task-content">
+            <div class="task-main">
+              <div class="task-header">
+                <div class="task-title">
+                  <span class="task-emoji">{{ task.emoji }}</span>
+                  <span class="task-name">{{ task.name }}</span>
+                  <mat-chip class="status-chip" [class]="getTaskStatusClass(task)">
+                    {{ getTaskStatusText(task) }}
+                  </mat-chip>
+                </div>
+                <div class="task-points">
+                  <mat-chip class="points-chip">+{{ task.points }} puntos</mat-chip>
+                </div>
+              </div>
+
+              <div class="task-details">
+                <div class="detail-item">
+                  <mat-icon>room</mat-icon>
+                  <span>{{ task.room }}</span>
+                </div>
+                <div class="detail-item" *ngIf="task.assignedTo">
+                  <mat-icon>person</mat-icon>
+                  <span>{{ task.assignedTo.name }}</span>
+                </div>
+                <div class="detail-item">
+                  <mat-icon>schedule</mat-icon>
+                  <span>{{ formatDate(task.dueDate) }}</span>
+                </div>
+                <div class="detail-item">
+                  <mat-icon>repeat</mat-icon>
+                  <span>{{ getIntervalText(task) }}</span>
+                </div>
+              </div>
+
+              <div class="task-description" *ngIf="task.description">
+                {{ task.description }}
+              </div>
+            </div>
+
+            <div class="task-actions">
+            <button mat-raised-button 
+                    color="primary" 
+                    (click)="completeTask(task)"
+                    [disabled]="task.isCompleted">
+              {{ task.isCompleted ? 'Completado' : 'Completar' }}
+            </button>
+              
+              <button mat-icon-button [matMenuTriggerFor]="taskMenu" [attr.aria-label]="'Acciones de tarea para ' + task.name">
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #taskMenu="matMenu">
+                <button mat-menu-item (click)="editTask(task)">
+                  <mat-icon>edit</mat-icon>
+                  <span>Editar</span>
+                </button>
+                <button mat-menu-item (click)="deleteTask(task)" class="delete-action">
+                  <mat-icon>delete</mat-icon>
+                  <span>Eliminar</span>
+                </button>
+              </mat-menu>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Tasks Grid View -->
+    <div class="tasks-grid" *ngIf="viewMode === 'grid' && filteredTasks.length > 0">
+      <mat-card class="task-grid-card" *ngFor="let task of filteredTasks; trackBy: trackByTaskId" [class]="getTaskStatusClass(task)">
+        <mat-card-header>
+          <div class="grid-card-header">
+            <span class="task-emoji">{{ task.emoji }}</span>
+            <mat-chip class="status-chip" [class]="getTaskStatusClass(task)">
+              {{ getTaskStatusText(task) }}
+            </mat-chip>
+          </div>
+        </mat-card-header>
+        
+        <mat-card-content>
+          <h3 class="grid-task-name">{{ task.name }}</h3>
+          
+          <div class="grid-task-info">
+            <div class="info-item">
+              <mat-icon>room</mat-icon>
+              <span>{{ task.room }}</span>
+            </div>
+            <div class="info-item" *ngIf="task.assignedTo">
+              <mat-icon>person</mat-icon>
+              <span>{{ task.assignedTo.name }}</span>
+            </div>
+            <div class="info-item">
+              <mat-icon>schedule</mat-icon>
+              <span>{{ formatDate(task.dueDate) }}</span>
+            </div>
+          </div>
+
+          <div class="grid-task-footer">
+            <mat-chip class="points-chip">+{{ task.points }} puntos</mat-chip>
+            <span class="interval-text">{{ getIntervalText(task) }}</span>
+          </div>
+        </mat-card-content>
+        
+        <mat-card-actions>
+          <button 
+            mat-icon-button 
+            color="primary" 
+            *ngIf="!task.isCompleted"
+            (click)="completeTask(task)"
+            matTooltip="Completar"
+          >
+            <mat-icon>check_circle</mat-icon>
+          </button>
+          
+          <button 
+            mat-icon-button 
+            (click)="editTask(task)"
+            matTooltip="Editar"
+          >
+            <mat-icon>edit</mat-icon>
+          </button>
+          
+          <button 
+            mat-icon-button 
+            color="warn" 
+            (click)="deleteTask(task)"
+            matTooltip="Eliminar"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </mat-card-actions>
+      </mat-card>
+    </div>
+
+    <!-- No Tasks Found -->
+    <div class="no-tasks" *ngIf="filteredTasks.length === 0 && !loading">
+      <mat-card>
+        <mat-card-content>
+          <div class="no-tasks-content">
+            <mat-icon class="no-tasks-icon">assignment</mat-icon>
+            <h3>No se encontraron tareas</h3>
+            <p *ngIf="tasks.length === 0">¡Comienza creando tu primera tarea!</p>
+            <p *ngIf="tasks.length > 0">Intenta ajustar tus filtros para ver más tareas.</p>
+            <button mat-raised-button color="primary" (click)="showCreateTaskForm()" *ngIf="tasks.length === 0">
+              <mat-icon>add</mat-icon>
+              Crear Primera Tarea
+            </button>
+            <button mat-button (click)="clearFilters()" *ngIf="tasks.length > 0">
+              <mat-icon>clear</mat-icon>
+              Limpiar Filtros
+            </button>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- Loading Template -->
+  <ng-template #loadingTemplate>
+    <div class="loading-container">
+      <mat-spinner diameter="50"></mat-spinner>
+      <p>Cargando tareas...</p>
+    </div>
+  </ng-template>
+
+  <!-- Error State -->
+  <div class="error-container" *ngIf="error">
+    <mat-card>
+      <mat-card-content>
+        <div class="error-content">
+          <mat-icon class="error-icon">error</mat-icon>
+          <h3>Algo salió mal</h3>
+          <p>{{ error }}</p>
+          <button mat-raised-button color="primary" (click)="refresh()">
+            <mat-icon>refresh</mat-icon>
+            Intentar de nuevo
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

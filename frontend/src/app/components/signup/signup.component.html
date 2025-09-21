@@ -1,0 +1,243 @@
+<div class="signup-container">
+  <!-- Background Shapes -->
+  <div class="background-shapes">
+    <div class="shape shape-1"></div>
+    <div class="shape shape-2"></div>
+    <div class="shape shape-3"></div>
+  </div>
+
+  <div class="signup-content">
+    <!-- App Info -->
+    <div class="app-info">
+      <div class="features">
+        <div class="feature">
+          <mat-icon>task_alt</mat-icon>
+          <span>Gestión de Tareas</span>
+        </div>
+        <div class="feature">
+          <mat-icon>people</mat-icon>
+          <span>Colaboración Familiar</span>
+        </div>
+        <div class="feature">
+          <mat-icon>emoji_events</mat-icon>
+          <span>Sistema de Recompensas</span>
+        </div>
+        <div class="feature">
+          <mat-icon>schedule</mat-icon>
+          <span>Programación Inteligente</span>
+        </div>
+      </div>
+      
+      <div class="app-description">
+        <h3>Bienvenido a MyNipto</h3>
+        <p>Únete a miles de familias que han transformado la gestión de su hogar con nuestro sistema intuitivo de seguimiento de tareas y recompensas.</p>
+      </div>
+    </div>
+
+    <!-- Signup Card -->
+    <mat-card class="signup-card">
+      <!-- Header -->
+      <div class="signup-header">
+        <div class="logo">
+          <mat-icon class="logo-icon">home</mat-icon>
+          <h1>MyNipto</h1>
+        </div>
+        <div class="welcome-text">
+          <h2>{{ welcomeMessage }}</h2>
+          <p>{{ welcomeSubtext }}</p>
+        </div>
+      </div>
+
+      <!-- Form -->
+      <mat-card-content>
+        <form [formGroup]="signupForm" (ngSubmit)="onSubmit()" novalidate>
+          <!-- Name Field -->
+          <div class="form-field">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Nombre Completo</mat-label>
+              <input matInput 
+                     formControlName="name" 
+                     placeholder="Ingresa tu nombre completo"
+                     autocomplete="name">
+              <mat-icon matSuffix>person</mat-icon>
+              <mat-error *ngIf="isFieldInvalid('name')">
+                {{ getFieldError('name') }}
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <!-- Email Field -->
+          <div class="form-field">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Correo Electrónico</mat-label>
+              <input matInput 
+                     type="email"
+                     formControlName="email" 
+                     placeholder="Ingresa tu correo electrónico"
+                     autocomplete="email">
+              <mat-icon matSuffix>email</mat-icon>
+              <mat-error *ngIf="isFieldInvalid('email')">
+                {{ getFieldError('email') }}
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <!-- Password Field -->
+          <div class="form-field">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Contraseña</mat-label>
+              <input matInput 
+                     [type]="hidePassword ? 'password' : 'text'"
+                     formControlName="password" 
+                     placeholder="Crea una contraseña"
+                     autocomplete="new-password">
+              <mat-icon matSuffix 
+                        (click)="togglePasswordVisibility()"
+                        class="password-toggle">
+                {{ hidePassword ? 'visibility_off' : 'visibility' }}
+              </mat-icon>
+              <mat-error *ngIf="isFieldInvalid('password')">
+                {{ getFieldError('password') }}
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <!-- Confirm Password Field -->
+          <div class="form-field">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Confirmar Contraseña</mat-label>
+              <input matInput 
+                     [type]="hideConfirmPassword ? 'password' : 'text'"
+                     formControlName="confirmPassword" 
+                     placeholder="Confirma tu contraseña"
+                     autocomplete="new-password">
+              <mat-icon matSuffix 
+                        (click)="toggleConfirmPasswordVisibility()"
+                        class="password-toggle">
+                {{ hideConfirmPassword ? 'visibility_off' : 'visibility' }}
+              </mat-icon>
+              <mat-error *ngIf="isFieldInvalid('confirmPassword')">
+                {{ getFieldError('confirmPassword') }}
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <!-- Household Options -->
+          <div class="household-section">
+            <div class="section-title">
+              <mat-icon>home</mat-icon>
+              <span>Configuración del Hogar</span>
+            </div>
+
+            <!-- Join Existing Toggle -->
+            <div class="join-toggle" *ngIf="!inviteCode">
+              <mat-checkbox formControlName="joinExisting" 
+                            (change)="onJoinExistingChange()"
+                            class="join-checkbox">
+                Tengo un código de invitación
+              </mat-checkbox>
+            </div>
+
+            <!-- Household Name (Create New) -->
+            <div class="form-field" *ngIf="!joinExisting">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Nombre del Hogar</mat-label>
+                <input matInput 
+                       formControlName="householdName" 
+                       placeholder="Ingresa el nombre de tu hogar">
+                <mat-icon matSuffix>home</mat-icon>
+                <mat-error *ngIf="isFieldInvalid('householdName')">
+                  {{ getFieldError('householdName') }}
+                </mat-error>
+              </mat-form-field>
+            </div>
+
+            <!-- Invite Code (Join Existing) -->
+            <div class="form-field" *ngIf="joinExisting">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Código de Invitación</mat-label>
+                <input matInput 
+                       formControlName="inviteCode" 
+                       placeholder="Ingresa el código de invitación"
+                       [readonly]="!!inviteCode">
+                <mat-icon matSuffix>vpn_key</mat-icon>
+                <mat-error *ngIf="isFieldInvalid('inviteCode')">
+                  {{ getFieldError('inviteCode') }}
+                </mat-error>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <!-- Error Message -->
+          <div class="error-message" *ngIf="error">
+            <mat-icon>error</mat-icon>
+            <span>{{ error }}</span>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="form-actions">
+            <button mat-raised-button 
+                    color="primary" 
+                    type="submit"
+                    class="signup-button"
+                    [disabled]="!isFormValid || loading">
+              <mat-spinner *ngIf="loading" 
+                           diameter="20" 
+                           class="button-spinner"></mat-spinner>
+              <mat-icon *ngIf="!loading">{{ joinExisting ? 'group_add' : 'person_add' }}</mat-icon>
+              {{ submitButtonText }}
+            </button>
+          </div>
+        </form>
+
+        <!-- Divider -->
+        <div class="divider">
+          <span>o</span>
+        </div>
+
+        <!-- Social Signup -->
+        <div class="social-signup">
+          <button mat-stroked-button 
+                  class="social-button google-button"
+                  (click)="signupWithGoogle()"
+                  [disabled]="loading">
+            <img src="assets/icons/google.svg" alt="Google" class="social-icon">
+            Registrarse con Google
+          </button>
+          
+          <button mat-stroked-button 
+                  class="social-button facebook-button"
+                  (click)="signupWithFacebook()"
+                  [disabled]="loading">
+            <img src="assets/icons/facebook.svg" alt="Facebook" class="social-icon">
+            Registrarse con Facebook
+          </button>
+        </div>
+
+        <!-- Demo Section -->
+        <div class="demo-section">
+          <button mat-button 
+                  class="demo-button"
+                  (click)="fillDemoData()"
+                  [disabled]="loading">
+            <mat-icon>science</mat-icon>
+            Llenar Datos de Prueba
+          </button>
+        </div>
+      </mat-card-content>
+
+      <!-- Footer -->
+      <div class="signup-footer">
+        <p>
+          ¿Ya tienes una cuenta?
+          <a (click)="goToLogin()" class="login-link">Inicia sesión aquí</a>
+        </p>
+      </div>
+    </mat-card>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" *ngIf="loading">
+    <mat-spinner diameter="50"></mat-spinner>
+  </div>
+</div>
