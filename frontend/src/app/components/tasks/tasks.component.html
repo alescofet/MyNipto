@@ -100,13 +100,11 @@
           <mat-form-field appearance="outline" class="form-field">
             <mat-label>Categoría</mat-label>
             <mat-select formControlName="category" placeholder="Selecciona categoría">
-              <mat-option value="Hogar">🏠 Hogar</mat-option>
-              <mat-option value="Personal">👤 Personal</mat-option>
-              <mat-option value="Trabajo">💼 Trabajo</mat-option>
-              <mat-option value="Salud">🏥 Salud</mat-option>
-              <mat-option value="Compras">🛒 Compras</mat-option>
-              <mat-option value="Mantenimiento">🔧 Mantenimiento</mat-option>
-              <mat-option value="Otro">📝 Otro</mat-option>
+              <mat-option value="gatos">🐱 Gatos</mat-option>
+              <mat-option value="cocina">🍳 Cocina</mat-option>
+              <mat-option value="limpieza">🧹 Limpieza</mat-option>
+              <mat-option value="basura">🗑️ Basura</mat-option>
+              <mat-option value="ropa">👕 Ropa</mat-option>
             </mat-select>
             <mat-error>{{ getFieldError('category') }}</mat-error>
           </mat-form-field>
@@ -175,11 +173,11 @@
           </mat-form-field>
 
           <mat-form-field appearance="outline">
-            <mat-label>Habitación</mat-label>
-            <mat-select formControlName="room">
-              <mat-option value="">Todas las habitaciones</mat-option>
-              <mat-option *ngFor="let room of rooms" [value]="room">
-                {{ room }}
+            <mat-label>Categoría</mat-label>
+            <mat-select formControlName="category">
+              <mat-option value="">Todas las categorías</mat-option>
+              <mat-option *ngFor="let category of categories" [value]="category">
+                {{ getCategoryEmoji(category) }} {{ category | titlecase }}
               </mat-option>
             </mat-select>
           </mat-form-field>
@@ -280,8 +278,8 @@
 
               <div class="task-details">
                 <div class="detail-item">
-                  <mat-icon>room</mat-icon>
-                  <span>{{ task.room }}</span>
+                  <mat-icon>category</mat-icon>
+                  <span>{{ getCategoryEmoji(task.category || task.room) }} {{ (task.category || task.room) | titlecase }}</span>
                 </div>
                 <div class="detail-item" *ngIf="task.assignedTo">
                   <mat-icon>person</mat-icon>
@@ -346,8 +344,8 @@
           
           <div class="grid-task-info">
             <div class="info-item">
-              <mat-icon>room</mat-icon>
-              <span>{{ task.room }}</span>
+              <mat-icon>category</mat-icon>
+              <span>{{ getCategoryEmoji(task.category || task.room) }} {{ (task.category || task.room) | titlecase }}</span>
             </div>
             <div class="info-item" *ngIf="task.assignedTo">
               <mat-icon>person</mat-icon>

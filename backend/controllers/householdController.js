@@ -51,7 +51,12 @@ const getHousehold = async (req, res, next) => {
     }
 
     // Check if user is a member
-    if (!household.isMember(req.user._id)) {
+    console.log('🔍 getHouseholdMembers: req.user._id =', req.user._id);
+    console.log('🔍 getHouseholdMembers: household.members =', household.members);
+    const isMember = household.isMember(req.user._id);
+    console.log('🔍 getHouseholdMembers: isMember =', isMember);
+    
+    if (!isMember) {
       return res.status(403).json({
         success: false,
         error: { message: 'Acceso denegado' }
@@ -71,36 +76,78 @@ const getHousehold = async (req, res, next) => {
 // @route   POST /api/households
 // @access  Private
 const createHousehold = async (req, res, next) => {
+  console.log('🔍 createHousehold: Starting household creation');
+  console.log('🔍 createHousehold: Request body:', req.body);
+  console.log('🔍 createHousehold: User ID:', req.user._id);
+  
   try {
     const { name, description, settings } = req.body;
+    const userId = req.user._id;
+    
+    console.log('🔍 createHousehold: Extracted data - name:', name, 'description:', description, 'userId:', userId);
 
     // Validation
-    if (!name) {
+    console.log('🔍 createHousehold: Starting validation');
+    if (!name || name.trim().length === 0) {
+      console.log('🔍 createHousehold: Validation failed - name is required');
       return res.status(400).json({
         success: false,
         error: { message: 'El nombre del hogar es requerido' }
       });
     }
+    console.log('🔍 createHousehold: Validation passed');
+
+    // Validate name length
+    if (name.length > 100) {
+      return res.status(400).json({
+        success: false,
+        error: { message: 'El nombre del hogar no puede exceder 100 caracteres' }
+      });
+    }
 
     // Create household
+    console.log('🔍 createHousehold: About to create household in database');
     const household = await Household.create({
-      name,
-      description,
-      owner: req.user._id,
+      name: name.trim(),
+      description: description?.trim() || '',
+      owner: userId,
       members: [{
-        user: req.user._id,
+        user: userId,
         role: 'owner',
         joinedAt: new Date()
       }],
-      settings: settings || {}
+      settings: {
+        allowMemberInvites: true,
+        requireApprovalForTasks: false,
+        weeklyRewardDay: 0, // Sunday
+        ...settings
+      }
     });
+    console.log('🔍 createHousehold: Household created successfully:', household._id);
+
+    if (!household) {
+      console.log('🔍 createHousehold: ERROR - Household creation returned null');
+      throw new Error('Error al crear el hogar');
+    }
 
     // Add household to user
-    await User.findByIdAndUpdate(req.user._id, {
-      $addToSet: { households: household._id }
-    });
+    console.log('🔍 createHousehold: About to update user with household ID');
+    const userUpdate = await User.findByIdAndUpdate(
+      req.user._id,
+      { $addToSet: { households: household._id } },
+      { new: true }
+    );
+    console.log('🔍 createHousehold: User updated successfully');
+
+    if (!userUpdate) {
+      console.log('🔍 createHousehold: ERROR - User update failed, cleaning up household');
+      // If user update fails, clean up the household
+      await Household.findByIdAndDelete(household._id);
+      throw new Error('Error al actualizar el usuario');
+    }
 
     // Populate the response
+    console.log('🔍 createHousehold: About to populate household data');
     await household.populate([
       {
         path: 'members.user',
@@ -111,13 +158,26 @@ const createHousehold = async (req, res, next) => {
         select: 'username avatar'
       }
     ]);
+    console.log('🔍 createHousehold: Population completed, sending response');
 
     res.status(201).json({
       success: true,
       data: { household }
     });
+    console.log('🔍 createHousehold: Response sent successfully');
   } catch (error) {
-    next(error);
+    // Log error for debugging
+    console.error('Error creating household:', {
+      error: error.message,
+      stack: error.stack,
+      userId: req.user._id,
+      requestBody: req.body
+    });
+    
+    res.status(400).json({
+      success: false,
+      error: { message: 'Error al crear el hogar' }
+    });
   }
 };
 
@@ -226,12 +286,16 @@ const deleteHousehold = async (req, res, next) => {
 // @route   GET /api/households/:id/members
 // @access  Private
 const getHouseholdMembers = async (req, res, next) => {
+  console.log('🚀 getHouseholdMembers: CONTROLLER STARTED');
   try {
+    console.log('🔍 getHouseholdMembers: req.params =', req.params);
+    console.log('🔍 getHouseholdMembers: req.params.id =', req.params.id);
     const household = await Household.findById(req.params.id)
       .populate({
         path: 'members.user',
         select: 'username avatar totalPoints isActive'
       });
+    console.log('🔍 getHouseholdMembers: household found =', !!household);
 
     if (!household) {
       return res.status(404).json({

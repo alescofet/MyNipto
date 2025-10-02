@@ -32,11 +32,11 @@ export class AuthService {
   private readonly TOKEN_KEY = 'mynipto_token';
   private readonly USER_KEY = 'mynipto_user';
 
-  private currentUserSubject = new BehaviorSubject<User | null>(this.getUserFromStorage());
-  public currentUser$ = this.currentUserSubject.asObservable();
+  private currentUserSubject!: BehaviorSubject<User | null>;
+  public currentUser$!: Observable<User | null>;
 
-  private isAuthenticatedSubject = new BehaviorSubject<boolean>(this.hasValidToken());
-  public isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
+  private isAuthenticatedSubject!: BehaviorSubject<boolean>;
+  public isAuthenticated$!: Observable<boolean>;
 
   private isLoadingSubject = new BehaviorSubject<boolean>(false);
   public isLoading$ = this.isLoadingSubject.asObservable();
@@ -45,8 +45,27 @@ export class AuthService {
     private http: HttpClient,
     private router: Router
   ) {
-    // Check token validity on service initialization
-    this.checkTokenValidity();
+    // Initialize authentication state properly
+    this.initializeAuthState();
+  }
+
+  /**
+   * Initialize authentication state with proper token validation
+   */
+  private initializeAuthState(): void {
+    const hasValidToken = this.hasValidToken();
+    const user = hasValidToken ? this.getUserFromStorage() : null;
+
+    this.currentUserSubject = new BehaviorSubject<User | null>(user);
+    this.currentUser$ = this.currentUserSubject.asObservable();
+
+    this.isAuthenticatedSubject = new BehaviorSubject<boolean>(hasValidToken);
+    this.isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
+
+    // If token is invalid, clear any stored data
+    if (!hasValidToken) {
+      this.clearStorageOnly();
+    }
   }
 
   /**
@@ -278,6 +297,14 @@ export class AuthService {
   }
 
   /**
+   * Clear only localStorage without updating subjects (used during initialization)
+   */
+  private clearStorageOnly(): void {
+    localStorage.removeItem(this.TOKEN_KEY);
+    localStorage.removeItem(this.USER_KEY);
+  }
+
+  /**
    * Update user data in storage and subject
    */
   private updateUser(user: User): void {
@@ -321,14 +348,7 @@ export class AuthService {
     }
   }
 
-  /**
-   * Check token validity and clear session if invalid
-   */
-  private checkTokenValidity(): void {
-    if (!this.hasValidToken()) {
-      this.clearSession();
-    }
-  }
+
 
   /**
    * Manejar errores HTTP

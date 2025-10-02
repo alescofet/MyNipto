@@ -8,7 +8,8 @@ const userSchemas = {
       email: Joi.string().email().required(),
       password: Joi.string().min(6).required(),
       confirmPassword: Joi.string().valid(Joi.ref('password')).required()
-        .messages({ 'any.only': 'Las contraseñas no coinciden' })
+        .messages({ 'any.only': 'Las contraseñas no coinciden' }),
+      username: Joi.string().min(2).max(20).required()
     })
   },
   login: {

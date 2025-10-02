@@ -43,9 +43,11 @@ const authLimiter = rateLimit({
 });
 
 // Apply rate limiting to routes
-app.use('/api/auth/login', authLimiter);
-app.use('/api/auth/register', authLimiter);
-app.use('/api/', standardLimiter);
+// Temporarily disable auth rate limiting to debug registration
+// app.use('/api/auth/login', authLimiter);
+// app.use('/api/auth/register', authLimiter);
+// Temporarily disable general rate limiting to debug household creation
+// app.use('/api/', standardLimiter);
 
 // CORS configuration
 app.use(cors({

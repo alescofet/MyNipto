@@ -8,6 +8,10 @@ const logger = require('../utils/logger');
  */
 const validate = (schema) => {
   return (req, res, next) => {
+    console.log('🔍 Joi validate: MIDDLEWARE EXECUTING for', req.method, req.originalUrl);
+    console.log('🔍 Joi validate: Request body:', req.body);
+    console.log('🔍 Joi validate: Schema keys:', Object.keys(schema));
+    
     const validationOptions = {
       abortEarly: false,
       allowUnknown: true,
@@ -33,6 +37,8 @@ const validate = (schema) => {
         );
         
         if (error) {
+          console.error('🔍 Joi validation error:', error.details);
+          console.error('🔍 Joi validation error details:', error.details.map(d => ({ field: d.path.join('.'), message: d.message })));
           hasErrors = true;
           validationResults[key] = error.details.map(detail => ({
             field: detail.path.join('.'),

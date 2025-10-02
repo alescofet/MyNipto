@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Auth</title>
+</head>
+<body>
+    <h1>Debug Authentication</h1>
+    <button onclick="testLogin()">Test Login</button>
+    <button onclick="checkLocalStorage()">Check LocalStorage</button>
+    <button onclick="clearStorage()">Clear Storage</button>
+    <div id="output"></div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        const TOKEN_KEY = 'mynipto_token';
+        const USER_KEY = 'mynipto_user';
+
+        function log(message) {
+            const output = document.getElementById('output');
+            output.innerHTML += '<p>' + JSON.stringify(message, null, 2) + '</p>';
+            console.log(message);
+        }
+
+        async function testLogin() {
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'test@example.com',
+                        password: 'password123'
+                    })
+                });
+
+                const data = await response.json();
+                log('Login response: ' + JSON.stringify(data));
+
+                if (data.success && data.token) {
+                    localStorage.setItem(TOKEN_KEY, data.token);
+                    localStorage.setItem(USER_KEY, JSON.stringify(data.data.user));
+                    log('Token and user saved to localStorage');
+                    
+                    // Test token validation
+                    testTokenValidation(data.token);
+                }
+            } catch (error) {
+                log('Login error: ' + error.message);
+            }
+        }
+
+        function testTokenValidation(token) {
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                const currentTime = Math.floor(Date.now() / 1000);
+                const isValid = payload.exp > currentTime;
+                
+                log('Token payload: ' + JSON.stringify(payload));
+                log('Current time: ' + currentTime);
+                log('Token expiry: ' + payload.exp);
+                log('Token is valid: ' + isValid);
+                log('Time until expiry: ' + (payload.exp - currentTime) + ' seconds');
+            } catch (error) {
+                log('Token validation error: ' + error.message);
+            }
+        }
+
+        function checkLocalStorage() {
+            const token = localStorage.getItem(TOKEN_KEY);
+            const user = localStorage.getItem(USER_KEY);
+            
+            log('Token in storage: ' + (token ? 'YES' : 'NO'));
+            log('User in storage: ' + (user ? 'YES' : 'NO'));
+            
+            if (token) {
+                testTokenValidation(token);
+            }
+        }
+
+        function clearStorage() {
+            localStorage.removeItem(TOKEN_KEY);
+            localStorage.removeItem(USER_KEY);
+            log('Storage cleared');
+        }
+
+        // Check storage on load
+        window.onload = function() {
+            checkLocalStorage();
+        };
+    </script>
+</body>
+</html>

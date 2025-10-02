@@ -13,7 +13,8 @@ import { CompletionService } from '../../services/completion.service';
 
 interface TaskFilter {
   search: string;
-  room: string;
+  category: string;
+  room: string; // Keep for backward compatibility
   emoji: string;
   assignedTo: string;
   status: 'all' | 'pending' | 'completed' | 'overdue';
@@ -39,7 +40,8 @@ export class TasksComponent implements OnInit, OnDestroy {
   // Data properties
   tasks: Task[] = [];
   filteredTasks: Task[] = [];
-  rooms: string[] = [];
+  categories: string[] = ['gatos', 'cocina', 'limpieza', 'basura', 'ropa'];
+  rooms: string[] = []; // Keep for backward compatibility
   emojis: string[] = [];
   householdMembers: any[] = [];
   currentUser: any = null;
@@ -52,20 +54,16 @@ export class TasksComponent implements OnInit, OnDestroy {
   }
 
   // Helper method to get emoji based on category
-  getCategoryEmoji(category: string): string {
+  getCategoryEmoji(category: string | undefined): string {
+    if (!category) return '📝';
     const categoryEmojis: { [key: string]: string } = {
-      'Hogar': '🏠',
-      'Personal': '👤',
-      'Trabajo': '💼',
-      'Salud': '🏥',
-      'Compras': '🛒',
-      'Mantenimiento': '🔧',
-      'Limpieza': '🧹',
-      'Cocina': '👨‍🍳',
-      'Jardín': '🌱',
-      'Otro': '📝'
+      'gatos': '🐱',
+      'cocina': '🍳',
+      'limpieza': '🧹',
+      'basura': '🗑️',
+      'ropa': '👕'
     };
-    return categoryEmojis[category] || '📝';
+    return categoryEmojis[category.toLowerCase()] || '📝';
   };
 
   // UI state
@@ -124,7 +122,8 @@ export class TasksComponent implements OnInit, OnDestroy {
   private initializeForms(): void {
     this.filterForm = this.fb.group({
       search: [''],
-      room: [''],
+      category: [''],
+      room: [''], // Keep for backward compatibility
       emoji: [''],
       assignedTo: [''],
       status: ['all'],
@@ -133,7 +132,7 @@ export class TasksComponent implements OnInit, OnDestroy {
 
     this.taskForm = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(2)]],
-      category: ['Household', Validators.required],
+      category: ['limpieza', Validators.required],
       points: [10, [Validators.required, Validators.min(1), Validators.max(100)]],
       interval: ['weekly', Validators.required],
       assignedTo: ['', Validators.required],
@@ -163,9 +162,11 @@ export class TasksComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (response) => {
         this.currentUser = response.data.user;
-        const household = response?.data?.user?.household;
+        // Fix: User has households array, not household property
+        const households = response?.data?.user?.households;
+        const household = households && households.length > 0 ? households[0] : null;
         if (household) {
-          const householdId = typeof household === 'string' ? household : household._id;
+          const householdId = typeof household === 'string' ? household : (household as any)._id;
           
           forkJoin({
             tasks: this.taskService.getTasks(householdId),
@@ -180,13 +181,14 @@ export class TasksComponent implements OnInit, OnDestroy {
               this.emojis = data.emojis;
               
               // Load household members
-              if (typeof household === 'object' && household.members) {
-                this.householdMembers = household.members || [];
+              if (typeof household === 'object' && (household as any).members) {
+                this.householdMembers = (household as any).members || [];
               } else {
                 // Load members separately if household is just an ID
                 this.userService.getHouseholdMembers(householdId).subscribe({
                   next: (membersResponse: any) => {
-                    this.householdMembers = membersResponse.data || [];
+                    // Fix: Backend returns { data: { members: [...] } }
+                    this.householdMembers = membersResponse.data.members || [];
                   },
                   error: (error: any) => {
                     console.error('Error loading household members:', error);
@@ -230,9 +232,14 @@ export class TasksComponent implements OnInit, OnDestroy {
       );
     }
 
-    // Room filter
+    // Category filter
+    if (filters.category) {
+      filtered = filtered.filter(task => task.category === filters.category || task.room === filters.category);
+    }
+
+    // Room filter (backward compatibility)
     if (filters.room) {
-      filtered = filtered.filter(task => task.room === filters.room);
+      filtered = filtered.filter(task => task.room === filters.room || task.category === filters.room);
     }
 
     // Emoji filter
@@ -323,7 +330,8 @@ export class TasksComponent implements OnInit, OnDestroy {
         title: formValue.name, // Map 'name' to 'title'
         description: `Category: ${formValue.category}`, // Use category as description
         emoji: this.getCategoryEmoji(formValue.category),
-        room: formValue.category, // Use category as room
+        category: formValue.category, // Use new category field
+        room: formValue.category, // Keep for backward compatibility
         points: formValue.points,
         assignedTo: formValue.assignedTo,
         automation: {
@@ -363,7 +371,7 @@ export class TasksComponent implements OnInit, OnDestroy {
     this.editingTask = task;
     this.taskForm.patchValue({
       name: task.title || task.name, // Handle both 'title' and 'name' fields
-      category: task.room || 'Household', // Use room as category
+      category: task.category || task.room || 'limpieza', // Use category or room as fallback
       points: task.points,
       interval: task.automation?.intervalType || task.intervalType || 'weekly',
       assignedTo: task.assignedTo?._id,
@@ -379,7 +387,8 @@ export class TasksComponent implements OnInit, OnDestroy {
         title: formValue.name, // Map 'name' to 'title'
         description: `Category: ${formValue.category}`, // Use category as description
         emoji: this.getCategoryEmoji(formValue.category),
-        room: formValue.category, // Use category as room
+        category: formValue.category, // Use new category field
+        room: formValue.category, // Keep for backward compatibility
         points: formValue.points,
         assignedTo: formValue.assignedTo,
         automation: {
@@ -461,7 +470,7 @@ export class TasksComponent implements OnInit, OnDestroy {
     this.showCreateForm = true;
     this.editingTask = null;
     this.taskForm.reset({
-      category: 'Household',
+      category: 'limpieza',
       points: 10,
       interval: 'weekly',
       startingDate: new Date()
@@ -496,6 +505,7 @@ export class TasksComponent implements OnInit, OnDestroy {
   clearFilters(): void {
     this.filterForm.reset({
       search: '',
+      category: '',
       room: '',
       emoji: '',
       assignedTo: '',

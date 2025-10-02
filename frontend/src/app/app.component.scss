@@ -180,29 +180,158 @@
     padding: 16px;
   }
 
+  .main-toolbar {
+    .menu-btn {
+      margin-right: 12px;
+    }
+    
+    .app-name {
+      font-size: 18px;
+    }
+  }
+
   .user-info {
     .user-name {
       display: none;
+    }
+    
+    .user-avatar {
+      width: 36px;
+      height: 36px;
+      font-size: 16px;
+    }
+    
+    .user-points {
+      padding: 6px 10px;
+      font-size: 14px;
+      
+      .points-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
     }
   }
 
   .sidenav {
     width: 100vw;
+    
+    .sidenav-header {
+      min-height: 56px;
+      padding: 0 20px;
+      
+      .app-name {
+        font-size: 18px;
+      }
+      
+      .close-btn {
+        min-width: 44px;
+        min-height: 44px;
+      }
+    }
+    
+    mat-nav-list {
+      a[mat-list-item] {
+        height: 64px;
+        padding: 0 20px;
+        font-size: 16px;
+        
+        mat-icon {
+          font-size: 24px;
+          width: 24px;
+          height: 24px;
+          margin-right: 20px;
+        }
+        
+        span[matLine] {
+          font-size: 16px;
+          font-weight: 500;
+        }
+      }
+    }
   }
 }
 
 @media (max-width: 480px) {
   .main-content {
-    padding: 12px;
+    padding: 8px;
+  }
+  
+  .main-toolbar {
+    .menu-btn {
+      margin-right: 8px;
+      min-width: 48px;
+      min-height: 48px;
+    }
+    
+    .app-name {
+      font-size: 16px;
+    }
+    
+    .user-menu-btn {
+      min-width: 48px;
+      min-height: 48px;
+    }
   }
 
   .user-info {
-    gap: 8px;
-    margin-right: 8px;
+    gap: 6px;
+    margin-right: 4px;
+    
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      font-size: 14px;
+    }
 
     .user-points {
-      padding: 2px 6px;
+      padding: 4px 8px;
       font-size: 12px;
+      
+      .points-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+      }
+    }
+  }
+  
+  .sidenav {
+    .sidenav-header {
+      min-height: 64px;
+      padding: 0 16px;
+      
+      .app-name {
+        font-size: 16px;
+      }
+      
+      .close-btn {
+        min-width: 48px;
+        min-height: 48px;
+        
+        mat-icon {
+          font-size: 24px;
+        }
+      }
+    }
+    
+    mat-nav-list {
+      a[mat-list-item] {
+        height: 72px;
+        padding: 0 16px;
+        
+        mat-icon {
+          font-size: 28px;
+          width: 28px;
+          height: 28px;
+          margin-right: 16px;
+        }
+        
+        span[matLine] {
+          font-size: 18px;
+          font-weight: 600;
+        }
+      }
     }
   }
 }

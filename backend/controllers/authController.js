@@ -32,6 +32,7 @@ const sendTokenResponse = (user, statusCode, res) => {
       data: {
         user: {
           _id: user._id,
+          name: user.name,
           username: user.username,
           email: user.email,
           avatar: user.avatar,
@@ -49,13 +50,14 @@ const sendTokenResponse = (user, statusCode, res) => {
 // @access  Public
 const register = async (req, res, next) => {
   try {
-    const { username, email, password, avatar } = req.body;
+    console.log('Register request body:', req.body);
+    const { name, username, email, password, avatar } = req.body;
 
-    // Validation
-    if (!username || !email || !password) {
+    // Validation (Joi middleware should handle this, but keeping as fallback)
+    if (!name || !username || !email || !password) {
       return res.status(400).json({
         success: false,
-        error: { message: 'Por favor proporciona nombre de usuario, correo electrónico y contraseña' }
+        error: { message: 'Por favor proporciona nombre, nombre de usuario, correo electrónico y contraseña' }
       });
     }
 
@@ -74,6 +76,7 @@ const register = async (req, res, next) => {
 
     // Create user
     const user = await User.create({
+      name,
       username,
       email,
       password,

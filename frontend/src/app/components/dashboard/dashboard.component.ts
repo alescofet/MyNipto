@@ -71,13 +71,22 @@ export class DashboardComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (!this.user.household) {
+    console.log('Dashboard - User object:', this.user);
+    console.log('Dashboard - User households:', this.user.households);
+    
+    // Fix: User has households array, not household property
+    const households = this.user.households;
+    const household = households && households.length > 0 ? households[0] : null;
+    
+    if (!household) {
+      console.log('Dashboard - No household found for user');
       this.error = 'No se encontró hogar. Por favor únete o crea un hogar.';
       this.loading = false;
       return;
     }
 
-    const householdId = typeof this.user.household === 'string' ? this.user.household : this.user.household._id;
+    const householdId = typeof household === 'string' ? household : (household as any)._id;
+    console.log('Dashboard - Household ID:', householdId);
 
     // Load all dashboard data in parallel
     const today = new Date();
@@ -96,19 +105,27 @@ export class DashboardComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$)
     ).subscribe({
       next: (data) => {
+        console.log('Dashboard - API responses:', data);
         this.household = data.household.data || data.household;
         this.todayTasks = data.todayTasks.data || data.todayTasks;
         this.upcomingTasks = data.upcomingTasks.data || data.upcomingTasks;
         this.userPoints = (data.userPoints.data || data.userPoints)[0] || { userId: '', username: '', totalPoints: 0, weeklyPoints: 0, completions: 0 };
         this.unclaimedRewards = data.unclaimedRewards.data || data.unclaimedRewards;
 
+        console.log('Dashboard - Processed data:', {
+          todayTasks: this.todayTasks.length,
+          upcomingTasks: this.upcomingTasks.length,
+          userPoints: this.userPoints,
+          unclaimedRewards: this.unclaimedRewards.length
+        });
+
         this.calculateStats();
         this.loading = false;
       },
       error: (error) => {
+        console.error('Dashboard - Error loading data:', error);
         this.error = 'Error al cargar datos del panel';
         this.loading = false;
-        console.error('Dashboard error:', error);
       }
     });
   }
@@ -179,9 +196,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   completeTask(task: Task): void {
-    if (!this.user || !this.user.household || task.isCompleted) return;
+    if (!this.user || !this.user.households || !this.user.households.length || task.isCompleted) return;
 
-    const householdId = typeof this.user.household === 'string' ? this.user.household : this.user.household._id;
+    const household = this.user.households[0];
+    const householdId = typeof household === 'string' ? household : (household as any)._id;
 
     if (!task._id) {
       console.error('Task ID is missing');
@@ -205,7 +223,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   claimReward(reward: Reward): void {
-    if (!this.user || !this.user.household) return;
+    if (!this.user || !this.user.households || !this.user.households.length) return;
 
     this.rewardService.claimReward(reward._id).pipe(
       takeUntil(this.destroy$)

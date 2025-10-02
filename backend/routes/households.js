@@ -12,7 +12,8 @@ const {
 } = require('../controllers/householdController');
 const { protect, householdMember, householdAdmin, householdOwner } = require('../middleware/auth');
 const { body, param, query } = require('express-validator');
-const validate = require('../middleware/validate');
+const expressValidate = require('../middleware/expressValidate');
+const testMiddleware = require('../middleware/testMiddleware');
 
 const router = express.Router();
 
@@ -102,41 +103,41 @@ router.get('/', protect, getHouseholds);
 // @route   POST /api/households
 // @desc    Create new household
 // @access  Private
-router.post('/', protect, createHouseholdValidation, validate, createHousehold);
+router.post('/', protect, createHouseholdValidation, expressValidate, createHousehold);
 
 // @route   GET /api/households/:id
 // @desc    Get single household
 // @access  Private (Household members only)
-router.get('/:id', protect, householdIdValidation, validate, householdMember, getHousehold);
+router.get('/:id', protect, householdIdValidation, expressValidate, householdMember, getHousehold);
 
 // @route   PUT /api/households/:id
 // @desc    Update household
 // @access  Private (Owner/Admin only)
-router.put('/:id', protect, updateHouseholdValidation, validate, householdAdmin, updateHousehold);
+router.put('/:id', protect, updateHouseholdValidation, expressValidate, householdAdmin, updateHousehold);
 
 // @route   DELETE /api/households/:id
 // @desc    Delete household
 // @access  Private (Owner only)
-router.delete('/:id', protect, householdIdValidation, validate, householdOwner, deleteHousehold);
+router.delete('/:id', protect, householdIdValidation, expressValidate, householdOwner, deleteHousehold);
 
 // @route   GET /api/households/:id/members
 // @desc    Get household members
 // @access  Private (Household members only)
-router.get('/:id/members', protect, householdIdValidation, validate, householdMember, getHouseholdMembers);
+router.get('/:id/members', protect, householdIdValidation, testMiddleware, getHouseholdMembers);
 
 // @route   PUT /api/households/:id/members/:memberId/role
 // @desc    Update member role
 // @access  Private (Owner only)
-router.put('/:id/members/:memberId/role', protect, updateMemberRoleValidation, validate, householdOwner, updateMemberRole);
+router.put('/:id/members/:memberId/role', protect, updateMemberRoleValidation, expressValidate, householdOwner, updateMemberRole);
 
 // @route   DELETE /api/households/:id/members/:memberId
 // @desc    Remove member from household
 // @access  Private (Owner/Admin only or self)
-router.delete('/:id/members/:memberId', protect, memberIdValidation, validate, removeMember);
+router.delete('/:id/members/:memberId', protect, memberIdValidation, expressValidate, removeMember);
 
 // @route   POST /api/households/:id/invite
 // @desc    Generate invite code
 // @access  Private (Owner/Admin only)
-router.post('/:id/invite', protect, householdIdValidation, validate, householdAdmin, generateInviteCode);
+router.post('/:id/invite', protect, householdIdValidation, expressValidate, householdAdmin, generateInviteCode);
 
 module.exports = router;

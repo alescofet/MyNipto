@@ -87,16 +87,20 @@ householdSchema.methods.generateInviteCode = function() {
 
 // Check if user is member
 householdSchema.methods.isMember = function(userId) {
-  return this.members.some(member => 
-    member.user.toString() === userId.toString() && member.isActive
-  );
+  return this.members.some(member => {
+    // Handle both populated and non-populated user field
+    const memberUserId = member.user._id ? member.user._id.toString() : member.user.toString();
+    return memberUserId === userId.toString() && member.isActive;
+  });
 };
 
 // Get member role
 householdSchema.methods.getMemberRole = function(userId) {
-  const member = this.members.find(member => 
-    member.user.toString() === userId.toString() && member.isActive
-  );
+  const member = this.members.find(member => {
+    // Handle both populated and non-populated user field
+    const memberUserId = member.user._id ? member.user._id.toString() : member.user.toString();
+    return memberUserId === userId.toString() && member.isActive;
+  });
   return member ? member.role : null;
 };
 

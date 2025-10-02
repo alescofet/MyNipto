@@ -3,11 +3,13 @@ const User = require('../models/User');
 
 // Protect routes - require authentication
 const protect = async (req, res, next) => {
+  console.log('🔍 protect: Starting authentication for', req.method, req.originalUrl);
   let token;
 
   // Check for token in headers
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
     token = req.headers.authorization.split(' ')[1];
+    console.log('🔍 protect: Token found in headers:', token.substring(0, 20) + '...');
   }
 
   // Make sure token exists
@@ -19,13 +21,18 @@ const protect = async (req, res, next) => {
   }
 
   try {
+    console.log('🔍 protect: Verifying token...');
     // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    console.log('🔍 protect: Token verified, decoded:', decoded.id);
 
     // Get user from token
+    console.log('🔍 protect: Finding user in database...');
     const user = await User.findById(decoded.id).select('-password');
+    console.log('🔍 protect: User found:', user ? user.email : 'null');
 
     if (!user) {
+      console.log('🔍 protect: User not found, returning 401');
       return res.status(401).json({
         success: false,
         error: { message: 'No se encontró usuario con este token' }
@@ -33,15 +40,19 @@ const protect = async (req, res, next) => {
     }
 
     if (!user.isActive) {
+      console.log('🔍 protect: User inactive, returning 401');
       return res.status(401).json({
         success: false,
         error: { message: 'La cuenta de usuario está desactivada' }
       });
     }
 
+    console.log('🔍 protect: Setting req.user and calling next()');
     req.user = user;
     next();
   } catch (error) {
+    console.log('🚨 protect: ERROR CAUGHT:', error.message);
+    console.log('🚨 protect: ERROR STACK:', error.stack);
     return res.status(401).json({
       success: false,
       error: { message: 'No autorizado para acceder a esta ruta' }
@@ -52,10 +63,14 @@ const protect = async (req, res, next) => {
 // Check if user is member of household
 const householdMember = async (req, res, next) => {
   try {
+    console.log('🔍 householdMember: req.params =', req.params);
+    console.log('🔍 householdMember: req.body =', req.body);
     const Household = require('../models/Household');
-    const householdId = req.params.householdId || req.body.household;
+    const householdId = req.params.id || req.params.householdId || req.body.household;
+    console.log('🔍 householdMember: householdId =', householdId);
 
     if (!householdId) {
+      console.log('❌ householdMember: No household ID found');
       return res.status(400).json({
         success: false,
         error: { message: 'ID del hogar es requerido' }

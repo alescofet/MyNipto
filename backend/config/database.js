@@ -5,10 +5,12 @@ let mongod;
 
 const connectDB = async () => {
   try {
-    let mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/mynipto';
+    let mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/mynipto';
     
     // Try to connect to the specified MongoDB URI first
     try {
+      console.log(mongoUri);
+      
       const conn = await mongoose.connect(mongoUri, {
         useNewUrlParser: true,
         useUnifiedTopology: true,
@@ -19,7 +21,7 @@ const connectDB = async () => {
       await createTestUser();
       return conn;
     } catch (error) {
-      console.log('Local MongoDB not available, starting in-memory MongoDB...');
+      console.log('Local MongoDB not available, starting in-memory MongoDB...', error);
       
       // If connection fails, use in-memory MongoDB for development
       if (process.env.NODE_ENV !== 'production') {
@@ -67,6 +69,7 @@ const createTestUser = async () => {
     
     // Create test user with known credentials and pre-hashed password
     const testUser = await User.create({
+      name: 'Test User',
       username: 'testuser',
       email: 'test@example.com',
       password: hashedPassword,

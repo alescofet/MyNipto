@@ -4,8 +4,8 @@
   "description": "MyNipto - Household Task Tracking Application",
   "main": "index.js",
   "scripts": {
-    "dev:backend": "cd backend && npm run start",
-    "dev:frontend": "cd frontend && ng serve",
+    "backend": "cd backend && npm run start",
+    "frontend": "cd frontend && ng serve",
     "build:backend": "cd backend && npm run build",
     "build:frontend": "cd frontend && ng build",
     "start:backend": "cd backend && npm start",

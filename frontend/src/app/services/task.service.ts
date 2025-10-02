@@ -9,6 +9,7 @@ export interface CreateTaskData {
   title: string;
   description?: string;
   emoji: string;
+  category?: 'gatos' | 'cocina' | 'limpieza' | 'basura' | 'ropa';
   room?: string;
   points: number;
   assignedTo?: string;
@@ -24,6 +25,7 @@ export interface UpdateTaskData {
   title?: string;
   description?: string;
   emoji?: string;
+  category?: 'gatos' | 'cocina' | 'limpieza' | 'basura' | 'ropa';
   room?: string;
   points?: number;
   assignedTo?: string;

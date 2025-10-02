@@ -9,12 +9,12 @@ const User = require('../models/User');
 const getTasks = async (req, res, next) => {
   try {
     const { householdId } = req.params;
-    const { room, emoji, assignedTo, status, isActive } = req.query;
+    const { category, emoji, assignedTo, status, isActive } = req.query;
 
     // Build filter
     const filter = { household: householdId };
     
-    if (room) filter.room = room;
+    if (category) filter.category = category;
     if (emoji) filter.emoji = emoji;
     if (assignedTo) filter['assignment.assignedTo'] = assignedTo;
     if (status) filter.status = status;
@@ -77,12 +77,17 @@ const getTask = async (req, res, next) => {
 // @access  Private
 const createTask = async (req, res, next) => {
   try {
-    const { householdId } = req.params;
+    console.log('🚀 createTask: CONTROLLER STARTED');
+    console.log('🔍 createTask: req.params =', req.params);
+    console.log('🔍 createTask: req.body =', req.body);
+    
+    const { householdId } = req.body;
+    console.log('🔍 createTask: householdId from body =', householdId);
     const {
       title,
       description,
       emoji,
-      room,
+      category,
       points,
       priority,
       estimatedDuration,
@@ -91,36 +96,50 @@ const createTask = async (req, res, next) => {
       tags
     } = req.body;
 
-    // Validation
-    if (!title) {
-      return res.status(400).json({
-        success: false,
-        error: { message: 'El título de la tarea es requerido' }
-      });
+    // Get householdId from body or user's default household
+    let finalHouseholdId = householdId;
+    if (!finalHouseholdId && req.user.households && req.user.households.length > 0) {
+      finalHouseholdId = req.user.households[0];
     }
 
-    // Check household access
-    const household = await Household.findById(householdId);
-    if (!household || !household.isMember(req.user._id)) {
-      return res.status(403).json({
-        success: false,
-        error: { message: 'Acceso denegado' }
-      });
+    // Check household access if householdId is provided
+    if (finalHouseholdId) {
+      console.log('🔍 createTask: Checking household access for householdId:', finalHouseholdId);
+      const household = await Household.findById(finalHouseholdId);
+      console.log('🔍 createTask: household found =', !!household);
+      if (!household || !household.isMember(req.user._id)) {
+        console.log('🔍 createTask: Access denied - household not found or user not member');
+        return res.status(403).json({
+          success: false,
+          error: { message: 'Acceso denegado' }
+        });
+      }
+      console.log('🔍 createTask: Household access granted');
     }
 
-    // Create task
+    // Create task with flexible data
+    const categoryValue = category || 'limpieza';
+    console.log('🔍 createTask: category value from request:', category);
+    console.log('🔍 createTask: final category value:', categoryValue);
+    
     const taskData = {
-      title,
-      description,
-      household: householdId,
+      title: title || 'Nueva tarea',
+      description: description || '',
+      household: finalHouseholdId,
       createdBy: req.user._id,
       emoji: emoji || '📋',
-      room: room || 'General',
+      category: categoryValue,
       points: points || 1,
       priority: priority || 'medium',
       estimatedDuration: estimatedDuration || 30,
       tags: tags || []
     };
+
+    console.log('🔍 createTask: taskData before creation:', JSON.stringify(taskData, null, 2));
+
+    // Only add household and createdBy if they exist
+    if (finalHouseholdId) taskData.household = finalHouseholdId;
+    if (req.user._id) taskData.createdBy = req.user._id;
 
     // Handle automation
     if (automation && automation.isAutomated) {
@@ -194,7 +213,7 @@ const updateTask = async (req, res, next) => {
       title,
       description,
       emoji,
-      room,
+      category,
       points,
       priority,
       estimatedDuration,
@@ -209,7 +228,7 @@ const updateTask = async (req, res, next) => {
     if (title !== undefined) updateFields.title = title;
     if (description !== undefined) updateFields.description = description;
     if (emoji !== undefined) updateFields.emoji = emoji;
-    if (room !== undefined) updateFields.room = room;
+    if (category !== undefined) updateFields.category = category;
     if (points !== undefined) updateFields.points = points;
     if (priority !== undefined) updateFields.priority = priority;
     if (estimatedDuration !== undefined) updateFields.estimatedDuration = estimatedDuration;
@@ -341,7 +360,7 @@ const getTasksForCalendar = async (req, res, next) => {
         $gte: start,
         $lte: end
       }
-    }).populate('task', 'title emoji room points')
+    }).populate('task', 'title emoji category points')
       .populate('completedBy', 'username avatar');
 
     res.status(200).json({

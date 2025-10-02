@@ -22,7 +22,7 @@ router.post('/login', validate(userSchemas.login), login);
 router.get('/me', protect, getMe);
 router.put('/updatedetails', protect, validate(userSchemas.updateProfile), updateDetails);
 router.put('/updatepassword', protect, validate(userSchemas.changePassword), updatePassword);
-router.get('/logout', protect, logout);
+router.post('/logout', protect, logout);
 router.post('/join-household', protect, validate(householdSchemas.join), joinHousehold);
 
 module.exports = router;

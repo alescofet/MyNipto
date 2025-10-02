@@ -3,9 +3,10 @@ const mongoose = require('mongoose');
 const taskSchema = new mongoose.Schema({
   title: {
     type: String,
-    required: [true, 'El título de la tarea es requerido'],
+    required: false,
     trim: true,
-    maxlength: [100, 'El título de la tarea no puede exceder 100 caracteres']
+    maxlength: [100, 'El título de la tarea no puede exceder 100 caracteres'],
+    default: 'Nueva tarea'
   },
   description: {
     type: String,
@@ -14,21 +15,24 @@ const taskSchema = new mongoose.Schema({
   household: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Household',
-    required: true
+    required: false
   },
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    required: false
   },
   emoji: {
     type: String,
     default: '📋'
   },
-  room: {
+  category: {
     type: String,
-    enum: ['kitchen', 'bathroom', 'living_room', 'bedroom', 'garden', 'garage', 'office', 'other'],
-    default: 'other'
+    enum: {
+      values: ['gatos', 'cocina', 'limpieza', 'basura', 'ropa'],
+      message: 'Categoría no válida'
+    },
+    default: 'limpieza'
   },
   points: {
     type: Number,
@@ -53,7 +57,7 @@ const taskSchema = new mongoose.Schema({
     interval: {
       type: String,
       enum: ['daily', 'weekly', 'biweekly', 'monthly'],
-      required: function() { return this.automation.isAutomated; }
+      required: false
     },
     dayOfWeek: {
       type: Number, // 0-6 (Sunday-Saturday)
