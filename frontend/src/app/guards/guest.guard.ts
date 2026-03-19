@@ -1,6 +1,6 @@
 import { CanActivate, Router } from '@angular/router';
-import { Observable, combineLatest } from 'rxjs';
-import { filter, map, take } from 'rxjs/operators';
+import { Observable, combineLatest, of } from 'rxjs';
+import { catchError, filter, map, switchMap, take } from 'rxjs/operators';
 
 import { AuthService } from '../services/auth.service';
 import { HouseholdService } from '../services/household.service';
@@ -24,20 +24,26 @@ export class GuestGuard implements CanActivate {
     ]).pipe(
       filter(([isLoading]) => !isLoading),
       take(1),
-      map(([, isAuthenticated]) => {
+      switchMap(([, isAuthenticated]) => {
         if (!isAuthenticated) {
-          return true;
-        } else {
-          const active = this.householdService.getActiveHouseholdValue();
-          const user = this.authService.getCurrentUserValue();
-          const hasHouseholds = Array.isArray(user?.households) && user!.households.length > 0;
-          if (!active && !hasHouseholds) {
-            this.router.navigate(['/app/households']);
-          } else {
-            this.router.navigate(['/app']);
-          }
-          return false;
+          return of(true);
         }
+
+        return this.householdService.getHouseholds().pipe(
+          map((response) => {
+            const hasHouseholds = !!response?.success && Array.isArray(response.data) && response.data.length > 0;
+            if (!hasHouseholds) {
+              this.router.navigate(['/app/households']);
+            } else {
+              this.router.navigate(['/app']);
+            }
+            return false;
+          }),
+          catchError(() => {
+            this.router.navigate(['/app/households']);
+            return of(false);
+          })
+        );
       })
     );
   }
