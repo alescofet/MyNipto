@@ -23,6 +23,7 @@ export interface TaskCompletion {
   scheduledDate?: string;
   completedAt: string;
   pointsEarned: number;
+  status?: 'pending' | 'approved' | 'rejected' | 'completed';
   weekNumber?: number;
   year?: number;
   notes?: string;
@@ -33,10 +34,13 @@ export interface TaskCompletion {
 export interface CompleteTaskData {
   taskId: string;
   notes?: string;
+  requiresApproval?: boolean;
 }
 
 export interface UpdateCompletionData {
   notes?: string;
+  status?: 'pending' | 'approved' | 'rejected' | 'completed';
+  rejectionReason?: string;
 }
 
 export interface UserPoints {
@@ -77,6 +81,7 @@ export class CompletionService {
     filters?: {
       userId?: string;
       week?: string;
+      status?: string;
       startDate?: string;
       endDate?: string;
       page?: number;
@@ -153,6 +158,34 @@ export class CompletionService {
       .pipe(
         catchError(this.handleError)
       );
+  }
+
+  approveCompletion(completionId: string): Observable<{ success: boolean; data: TaskCompletion }> {
+    return this.http.post<{ success: boolean; data: TaskCompletion }>(
+      `${this.API_URL}/completions/${completionId}/approve`,
+      {}
+    ).pipe(
+      catchError(() =>
+        this.http.put<{ success: boolean; data: TaskCompletion }>(
+          `${this.API_URL}/completions/${completionId}`,
+          { status: 'approved' }
+        ).pipe(catchError(this.handleError))
+      )
+    );
+  }
+
+  rejectCompletion(completionId: string, rejectionReason?: string): Observable<{ success: boolean; data: TaskCompletion }> {
+    return this.http.post<{ success: boolean; data: TaskCompletion }>(
+      `${this.API_URL}/completions/${completionId}/reject`,
+      { rejectionReason: rejectionReason || '' }
+    ).pipe(
+      catchError(() =>
+        this.http.put<{ success: boolean; data: TaskCompletion }>(
+          `${this.API_URL}/completions/${completionId}`,
+          { status: 'rejected', rejectionReason: rejectionReason || '' }
+        ).pipe(catchError(this.handleError))
+      )
+    );
   }
 
   /**

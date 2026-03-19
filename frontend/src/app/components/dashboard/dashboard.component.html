@@ -1,232 +1,82 @@
 <div class="dashboard-container" *ngIf="!loading; else loadingTemplate">
-  <!-- Header Section -->
-  <div class="dashboard-header">
-    <div class="greeting-section">
-      <h1 class="greeting">{{ getGreeting() }}</h1>
-      <p class="household-name" *ngIf="household">
-        <mat-icon aria-label="Home">home</mat-icon>
-        {{ household.name }}
-      </p>
+  <div class="home-header">
+    <div>
+      <h1 class="title">Hola {{ getDisplayName() }} 👋</h1>
+      <p class="subtitle" *ngIf="household">{{ household.name }}</p>
     </div>
-    <button mat-icon-button (click)="refresh()" class="refresh-button">
-      <mat-icon aria-label="Refresh dashboard">refresh</mat-icon>
+    <button mat-icon-button class="avatar-button" (click)="navigateToSettings()" aria-label="Ir a configuración">
+      <img *ngIf="getAvatarUrl(); else initialAvatar" [src]="getAvatarUrl()!" alt="Avatar">
+      <ng-template #initialAvatar>
+        <span>{{ getInitial() }}</span>
+      </ng-template>
     </button>
   </div>
 
-  <!-- Stats Cards -->
-  <div class="stats-grid">
-    <mat-card class="stat-card completion-card">
-      <mat-card-content>
-        <div class="stat-header">
-          <mat-icon class="stat-icon" aria-label="Task completion">task_alt</mat-icon>
-          <span class="stat-label">Progreso de Hoy</span>
-        </div>
-        <div class="stat-value">{{ stats.completedToday }}/{{ stats.totalTasks }}</div>
-        <div class="progress-bar">
-          <div class="progress-fill" [style.width.%]="getCompletionPercentage()"></div>
-        </div>
-        <div class="stat-subtitle">{{ getCompletionPercentage() }}% Completado</div>
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card class="stat-card points-card">
-      <mat-card-content>
-        <div class="stat-header">
-          <mat-icon class="stat-icon" aria-label="Points earned">stars</mat-icon>
-          <span class="stat-label">Puntos Semanales</span>
-        </div>
-        <div class="stat-value">{{ stats.weeklyPoints }}</div>
-        <div class="stat-subtitle">Puntos ganados esta semana</div>
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card class="stat-card rewards-card" *ngIf="stats.pendingRewards > 0">
-      <mat-card-content>
-        <div class="stat-header">
-          <mat-icon class="stat-icon" aria-label="Rewards available">card_giftcard</mat-icon>
-          <span class="stat-label">Recompensas</span>
-        </div>
-        <div class="stat-value">{{ stats.pendingRewards }}</div>
-        <div class="stat-subtitle">Recompensas sin reclamar</div>
-      </mat-card-content>
-    </mat-card>
-  </div>
-
-  <!-- Motivational Message -->
-  <div class="motivation-section">
-    <mat-card class="motivation-card">
-      <mat-card-content>
-        <p class="motivation-text">{{ getMotivationalMessage() }}</p>
-      </mat-card-content>
-    </mat-card>
-  </div>
-
-  <!-- Quick Actions -->
-  <div class="quick-actions">
-    <h2 class="section-title">Acciones Rápidas</h2>
-    <div class="action-grid">
-      <button mat-raised-button color="primary" (click)="navigateToTasks()" class="action-button">
-        <mat-icon aria-label="View tasks">assignment</mat-icon>
-        <span>Ver Tareas</span>
-      </button>
-      <button mat-raised-button (click)="navigateToCalendar()" class="action-button">
-        <mat-icon aria-label="View calendar">calendar_today</mat-icon>
-        <span>Calendario</span>
-      </button>
-      <button mat-raised-button (click)="navigateToHistory()" class="action-button">
-        <mat-icon aria-label="View history">history</mat-icon>
-        <span>Historial</span>
-      </button>
-      <button mat-raised-button (click)="navigateToStats()" class="action-button">
-        <mat-icon aria-label="View statistics">analytics</mat-icon>
-        <span>Estadísticas</span>
+  <section class="scheduled-section">
+    <div class="section-header">
+      <h2>Tareas programadas</h2>
+      <button mat-stroked-button class="see-all-btn" (click)="navigateToTasks()">
+        Ver todo
+        <mat-icon>arrow_forward</mat-icon>
       </button>
     </div>
-  </div>
 
-  <!-- Today's Tasks -->
-  <div class="tasks-section" *ngIf="todayTasks.length > 0">
-    <h2 class="section-title">Tareas de Hoy</h2>
-    <div class="tasks-list">
-      <mat-card class="task-card" *ngFor="let task of todayTasks" [class.completed]="task.completed">
-        <mat-card-content>
-          <div class="task-content">
-            <div class="task-info">
-              <div class="task-header">
-                <span class="task-emoji">{{ task.emoji }}</span>
-                <span class="task-name">{{ task.name }}</span>
-                <mat-chip class="points-chip" *ngIf="task.points">+{{ task.points }}</mat-chip>
-              </div>
-              <div class="task-details">
-                <span class="task-room" *ngIf="task.room">
-                  <mat-icon>room</mat-icon>
-                  {{ task.room }}
-                </span>
-                <span class="task-assignee" *ngIf="task.assignedTo">
-                  <mat-icon>person</mat-icon>
-                  {{ task.assignedTo.name }}
-                </span>
-              </div>
-            </div>
-            <div class="task-actions">
-              <button class="complete-btn"
-                mat-raised-button
-                color="primary"
-                *ngIf="!task.completed"
-                (click)="onCompleteClick(task)"
-                [disabled]="task.ui?.processing"
-                [attr.aria-busy]="task.ui?.processing ? 'true' : 'false'"
-                aria-label="Marcar como completada"
-                matTooltip="Marcar como completada">
-                <span class="btn-icon" *ngIf="!task.ui?.processing">✓</span>
-                <mat-icon class="spin" *ngIf="task.ui?.processing">autorenew</mat-icon>
-                <span class="btn-text">{{ task.ui?.processing ? 'Procesando...' : 'Marcar como completada' }}</span>
-              </button>
-              <span class="completed-badge" *ngIf="task.completed">
-                ✓ Completada
-              </span>
-            </div>
-          </div>
-        </mat-card-content>
-      </mat-card>
+    <div class="days-row">
+      <div class="day-pill" *ngFor="let day of weekOverview" [class.today]="day.isToday">
+        <span class="day-label">{{ day.label }}</span>
+        <span class="day-count" *ngIf="day.count > 0">{{ day.count }}</span>
+      </div>
     </div>
-  </div>
 
-  <!-- Upcoming Tasks -->
-  <div class="tasks-section" *ngIf="upcomingTasks.length > 0">
-    <h2 class="section-title">Próximas Tareas</h2>
-    <div class="tasks-list">
-      <mat-card class="task-card upcoming" *ngFor="let task of upcomingTasks">
-        <mat-card-content>
-          <div class="task-content">
-            <div class="task-info">
-              <div class="task-header">
-                <span class="task-emoji">{{ task.emoji }}</span>
-                <span class="task-name">{{ task.name }}</span>
-                <mat-chip class="points-chip" *ngIf="task.points">+{{ task.points }}</mat-chip>
-              </div>
-              <div class="task-details">
-                <span class="task-date">
-                  <mat-icon>schedule</mat-icon>
-                  {{ task.scheduledDate | date:'MMM d' }}
-                </span>
-                <span class="task-room" *ngIf="task.room">
-                  <mat-icon>room</mat-icon>
-                  {{ task.room }}
-                </span>
-              </div>
-            </div>
-            <div class="task-actions">
-              <button class="complete-btn"
-                mat-raised-button
-                color="primary"
-                *ngIf="!task.completed"
-                (click)="onCompleteClick(task)"
-                [disabled]="task.ui?.processing"
-                [attr.aria-busy]="task.ui?.processing ? 'true' : 'false'"
-                aria-label="Marcar como completada"
-                matTooltip="Marcar como completada">
-                <span class="btn-icon" *ngIf="!task.ui?.processing">✓</span>
-                <mat-icon class="spin" *ngIf="task.ui?.processing">autorenew</mat-icon>
-                <span class="btn-text">{{ task.ui?.processing ? 'Procesando...' : 'Marcar como completada' }}</span>
-              </button>
-              <span class="completed-badge" *ngIf="task.completed">
-                ✓ Completada
-              </span>
-            </div>
-          </div>
-        </mat-card-content>
-      </mat-card>
-    </div>
-  </div>
-
-  <!-- Unclaimed Rewards -->
-  <div class="rewards-section" *ngIf="unclaimedRewards.length > 0">
-    <h2 class="section-title">Recompensas Sin Reclamar</h2>
-    <div class="rewards-list">
-      <mat-card class="reward-card" *ngFor="let reward of unclaimedRewards">
-        <mat-card-content>
-          <div class="reward-content">
-            <div class="reward-info">
-              <div class="reward-header">
-                <mat-icon class="reward-icon">card_giftcard</mat-icon>
-                <span class="reward-name">{{ reward.title }}</span>
-              </div>
-              <div class="reward-description">{{ reward.description }}</div>
-            </div>
-            <button 
-              mat-raised-button 
-              color="accent" 
-              (click)="claimReward(reward)"
-              class="claim-button"
-            >
-              Reclamar
-            </button>
-          </div>
-        </mat-card-content>
-      </mat-card>
-    </div>
-  </div>
-
-  <!-- Empty State -->
-  <div class="empty-state" *ngIf="todayTasks.length === 0 && upcomingTasks.length === 0">
-    <mat-card>
-      <mat-card-content>
-        <div class="empty-content">
-          <mat-icon class="empty-icon">assignment_turned_in</mat-icon>
-          <h3>No hay tareas programadas</h3>
-          <p>¡Estás al día! Revisa el calendario para programar nuevas tareas.</p>
-          <button mat-raised-button color="primary" (click)="navigateToCalendar()">
-            <mat-icon>calendar_today</mat-icon>
-            Abrir Calendario
-          </button>
+    <div class="tasks-list" *ngIf="getVisibleTasks().length > 0; else emptyTasks">
+      <button class="task-item" *ngFor="let task of getVisibleTasks()" (click)="onCompleteClick(task)">
+        <div class="task-main">
+          <div class="task-name">{{ task.emoji }} {{ task.name }}</div>
+          <div class="task-meta">{{ getTaskScheduleText(task) }}</div>
         </div>
+        <span class="task-badge" [class.today]="isTaskToday(task)">{{ getTaskBadge(task) }}</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="week-section">
+    <h2>Esta semana</h2>
+    <button class="register-card" (click)="navigateToTaskRegister()">
+      <mat-icon>check_circle</mat-icon>
+      <span>Registrar tarea</span>
+    </button>
+  </section>
+
+  <div class="summary-row">
+    <mat-card class="summary-card">
+      <mat-card-content>
+        <span class="label">Completadas hoy</span>
+        <strong>{{ stats.completedToday }}/{{ stats.totalTasks }}</strong>
       </mat-card-content>
     </mat-card>
+    <mat-card class="summary-card">
+      <mat-card-content>
+        <span class="label">Puntos semanales</span>
+        <strong>{{ stats.weeklyPoints }}</strong>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <div class="reward-banner" *ngIf="unclaimedRewards.length > 0">
+    <mat-icon>card_giftcard</mat-icon>
+    <span>Tienes {{ unclaimedRewards.length }} recompensa(s) pendiente(s)</span>
+    <button mat-button color="primary" (click)="navigateToSettings()">Ver</button>
   </div>
 </div>
 
-<!-- Loading Template -->
+<ng-template #emptyTasks>
+  <div class="empty-state">
+    <mat-icon>event_available</mat-icon>
+    <p>No hay tareas para esta semana</p>
+    <button mat-flat-button color="primary" (click)="navigateToCalendar()">Ir al calendario</button>
+  </div>
+</ng-template>
+
 <ng-template #loadingTemplate>
   <div class="loading-container">
     <mat-spinner diameter="50"></mat-spinner>
@@ -234,7 +84,6 @@
   </div>
 </ng-template>
 
-<!-- Error State -->
 <div class="error-container" *ngIf="error">
   <mat-card>
     <mat-card-content>

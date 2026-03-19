@@ -6,6 +6,7 @@
   "scripts": {
     "frontend": "npx kill-port 4200 && npm --prefix frontend run start",
     "build:frontend": "npm --prefix frontend run build",
+    "seed:basic-tasks": "node scripts/seed-basic-tasks.js",
     "install:all": "npm install && cd frontend && npm install && cd ../mobile && npm install",
     "build:mobile": "node build-mobile.js",
     "mobile:sync": "npm run build:mobile && cd mobile && npm run sync",

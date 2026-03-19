@@ -14,11 +14,14 @@ import { HouseholdsComponent } from './components/households/households.componen
 import { LeaderboardComponent } from './components/leaderboard/leaderboard.component';
 import { LoginComponent } from './components/login/login.component';
 import { NgModule } from '@angular/core';
+import { NotificationsComponent } from './components/notifications/notifications.component';
 import { RewardsComponent } from './components/rewards/rewards.component';
 import { SettingsComponent } from './components/settings/settings.component';
 import { SignupComponent } from './components/signup/signup.component';
 import { StatsComponent } from './components/stats/stats.component';
+import { TaskRegisterComponent } from './components/task-register/task-register.component';
 import { TasksComponent } from './components/tasks/tasks.component';
+import { WeeklyWinnersComponent } from './components/weekly-winners/weekly-winners.component';
 
 const routes: Routes = [
   // Public routes
@@ -55,12 +58,15 @@ const routes: Routes = [
 
       { path: 'tasks', component: TasksComponent }, // Lista de tareas (active household)
       { path: 'tasks/:id', component: TasksComponent }, // Task detail (reusing component for now or add logic)
+      { path: 'tasks/register', component: TaskRegisterComponent },
 
       { path: 'calendar', component: CalendarComponent },
       { path: 'history', component: HistoryComponent },
       { path: 'stats', component: StatsComponent },
       { path: 'rewards', component: RewardsComponent },
       { path: 'leaderboard', component: LeaderboardComponent },
+      { path: 'winners', component: WeeklyWinnersComponent },
+      { path: 'notifications', component: NotificationsComponent },
       { path: 'profile', component: SettingsComponent }, // Perfil de usuario
       { path: 'settings', component: SettingsComponent } // Alias
     ]

@@ -422,7 +422,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
     const householdId = activeHousehold._id;
 
     this.taskService.updateTask(householdId, task._id, {
-      scheduledDate: newDate.toISOString().split('T')[0]
+      dueDate: newDate.toISOString()
     }).pipe(
       takeUntil(this.destroy$)
     ).subscribe({

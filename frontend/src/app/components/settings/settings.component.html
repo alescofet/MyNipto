@@ -43,6 +43,18 @@
             </div>
 
             <div class="form-row">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Avatar</mat-label>
+                <mat-select formControlName="avatar">
+                  <mat-option value="">Sin avatar</mat-option>
+                  <mat-option *ngFor="let avatar of avatarOptions" [value]="avatar.value">
+                    {{ avatar.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <div class="form-row">
               <mat-form-field appearance="outline" class="half-width">
                 <mat-label>Tema</mat-label>
                 <mat-select formControlName="theme">

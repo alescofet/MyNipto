@@ -36,10 +36,36 @@
     align-items: center;
     gap: 12px;
 
+    .basic-filters {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      border: 1px solid #e0e0e0;
+      border-radius: 999px;
+      background: #fafafa;
+    }
+
+    .basic-filter-btn {
+      color: #546e7a;
+      background: transparent;
+      border-radius: 999px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+
+      &.active {
+        background: #e3f2fd;
+        color: #1565c0;
+      }
+    }
+
+    .create-pack-btn {
+      color: #2e7d32;
+    }
+
     .create-button {
       background: #4caf50;
       color: white;
-      
+
       &:hover {
         background: #45a049;
       }
@@ -65,7 +91,7 @@
 
     &.total {
       border-left: 4px solid #2196f3;
-      
+
       .stat-icon {
         color: #2196f3;
       }
@@ -73,7 +99,7 @@
 
     &.pending {
       border-left: 4px solid #ff9800;
-      
+
       .stat-icon {
         color: #ff9800;
       }
@@ -81,7 +107,7 @@
 
     &.completed {
       border-left: 4px solid #4caf50;
-      
+
       .stat-icon {
         color: #4caf50;
       }
@@ -89,7 +115,7 @@
 
     &.overdue {
       border-left: 4px solid #f44336;
-      
+
       .stat-icon {
         color: #f44336;
       }
@@ -97,7 +123,7 @@
 
     &.completion-rate {
       border-left: 4px solid #9c27b0;
-      
+
       .stat-icon {
         color: #9c27b0;
       }
@@ -168,27 +194,32 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 
   .filters-form {
-    .filters-row {
-      display: grid;
-      grid-template-columns: 2fr repeat(3, 1fr);
-      gap: 16px;
-      margin-bottom: 16px;
-      align-items: center;
-
-      &:last-child {
-        margin-bottom: 0;
-        grid-template-columns: repeat(2, 1fr) auto;
-      }
+    .filters-simple {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
 
       .search-field {
-        min-width: 250px;
+        width: 100%;
       }
+    }
 
-      .view-controls {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        justify-self: end;
+    .category-icon-filters {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .category-icon-btn {
+      border-radius: 999px;
+      background: #f5f5f5;
+      color: #546e7a;
+      transition: all 0.2s ease;
+
+      &.active {
+        background: #e3f2fd;
+        color: #1565c0;
       }
     }
   }
@@ -226,7 +257,7 @@
         font-size: 12px;
         padding: 4px 8px;
         min-width: auto;
-        
+
         &.active {
           background: #e3f2fd;
           color: #1976d2;
@@ -307,7 +338,7 @@
             .status-chip {
               font-size: 12px;
               font-weight: 600;
-              
+
               &.pending {
                 background: #fff3e0;
                 color: #f57c00;
@@ -369,7 +400,7 @@
         align-items: center;
         gap: 8px;
         flex-shrink: 0;
-        
+
         .complete-btn {
           background-color: #22c55e;
           color: #fff;
@@ -436,7 +467,7 @@
       .status-chip {
         font-size: 11px;
         font-weight: 600;
-        
+
         &.pending {
           background: #fff3e0;
           color: #f57c00;
@@ -615,7 +646,8 @@
 
     .header-actions {
       justify-content: center;
-      
+      flex-wrap: wrap;
+
       .create-button {
         min-height: 48px;
         padding: 12px 24px;
@@ -654,22 +686,22 @@
       grid-template-columns: 1fr;
       gap: 12px;
     }
-    
+
     // Optimize form fields for mobile
     mat-form-field {
       .mat-form-field-wrapper {
         padding-bottom: 1.25em;
       }
-      
+
       .mat-form-field-infix {
         padding: 0.75em 0;
       }
     }
-    
+
     .form-actions {
       flex-direction: column;
       gap: 12px;
-      
+
       button {
         min-height: 48px;
         font-size: 16px;
@@ -685,11 +717,11 @@
 
         .view-controls {
           justify-self: center;
-          
+
           button {
             min-height: 44px;
             min-width: 44px;
-            
+
             &[mat-button] {
               padding: 8px 16px;
               font-size: 14px;
@@ -714,7 +746,7 @@
   .tasks-list {
     .task-card {
       margin-bottom: 16px;
-      
+
       .task-content {
         flex-direction: column;
         gap: 16px;
@@ -725,12 +757,12 @@
             flex-direction: column;
             gap: 12px;
             align-items: flex-start;
-            
+
             .task-title {
               .task-emoji {
                 font-size: 24px;
               }
-              
+
               .task-name {
                 font-size: 18px;
                 line-height: 1.4;
@@ -741,14 +773,14 @@
           .task-details {
             flex-direction: column;
             gap: 8px;
-            
+
             .detail-item {
               padding: 8px 0;
-              
+
               mat-icon {
                 margin-right: 12px;
               }
-              
+
               span {
                 font-size: 16px;
               }
@@ -760,7 +792,7 @@
           justify-content: center;
           flex-wrap: wrap;
           gap: 8px;
-          
+
           button {
             min-height: 44px;
             min-width: 44px;
@@ -796,8 +828,15 @@
         font-size: 14px;
       }
     }
-    
+
     .header-actions {
+      gap: 10px;
+
+      .basic-filters {
+        width: 100%;
+        justify-content: center;
+      }
+
       .create-button {
         width: 100%;
         min-height: 52px;
@@ -811,25 +850,25 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 8px;
     margin-bottom: 16px;
-    
+
     .stat-card {
       .stat-content {
         flex-direction: column;
         text-align: center;
         gap: 8px;
         padding: 12px 8px;
-        
+
         .stat-icon {
           font-size: 20px;
           width: 20px;
           height: 20px;
         }
-        
+
         .stat-info {
           .stat-number {
             font-size: 18px;
           }
-          
+
           .stat-label {
             font-size: 11px;
           }
@@ -837,14 +876,14 @@
       }
     }
   }
-  
+
   .task-form-card {
     margin-bottom: 16px;
-    
+
     mat-card-content {
       padding: 16px;
     }
-    
+
     .form-actions {
       button {
         min-height: 52px;
@@ -853,29 +892,29 @@
       }
     }
   }
-  
+
   .filters-card {
     margin-bottom: 16px;
-    
+
     mat-card-content {
       padding: 16px;
     }
-    
+
     .filters-form {
       .filters-row {
         gap: 16px;
-        
+
         mat-form-field {
           .mat-form-field-infix {
             padding: 1em 0;
           }
         }
-        
+
         .view-controls {
           button {
             min-height: 48px;
             min-width: 48px;
-            
+
             mat-icon {
               font-size: 20px;
             }
@@ -884,16 +923,16 @@
       }
     }
   }
-  
+
   .sorting-controls {
     margin-bottom: 16px;
-    
+
     .sort-buttons {
       button {
         min-height: 44px;
         padding: 8px 12px;
         font-size: 14px;
-        
+
         mat-icon {
           font-size: 18px;
         }
@@ -904,10 +943,10 @@
   .tasks-list {
     .task-card {
       margin-bottom: 12px;
-      
+
       .task-content {
         padding: 12px;
-        
+
         .task-main {
           .task-header {
             .task-title {
@@ -919,13 +958,13 @@
                 font-size: 16px;
                 line-height: 1.3;
               }
-              
+
               .status-chip {
                 font-size: 12px;
                 padding: 4px 8px;
               }
             }
-            
+
             .task-points {
               .points-chip {
                 font-size: 12px;
@@ -933,25 +972,25 @@
               }
             }
           }
-          
+
           .task-details {
             .detail-item {
               padding: 6px 0;
-              
+
               span {
                 font-size: 14px;
               }
             }
           }
         }
-        
+
         .task-actions {
           margin-top: 12px;
-          
+
           button {
             min-height: 48px;
             font-size: 14px;
-            
+
             mat-icon {
               font-size: 18px;
             }
@@ -960,34 +999,34 @@
       }
     }
   }
-  
+
   .tasks-grid {
     .grid-task {
       .grid-task-content {
         padding: 12px;
-        
+
         .grid-task-header {
           .grid-task-title {
             font-size: 16px;
             line-height: 1.3;
           }
         }
-        
+
         .grid-task-info {
           .info-item {
             font-size: 14px;
-            
+
             mat-icon {
               font-size: 16px;
             }
           }
         }
-        
+
         .grid-task-actions {
           button {
             min-height: 44px;
             min-width: 44px;
-            
+
             mat-icon {
               font-size: 18px;
             }

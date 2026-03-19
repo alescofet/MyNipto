@@ -1,5 +1,18 @@
 <div class="rewards-container">
   <h2>Recompensas del Hogar</h2>
+  <div class="reward-actions">
+    <button mat-stroked-button color="primary" (click)="triggerWeeklyRewards()">Ejecutar cierre semanal</button>
+  </div>
+
+  <div class="agreements">
+    <h3>Acuerdos sugeridos</h3>
+    <div class="agreement-items">
+      <button mat-button (click)="copyAgreementSuggestion('El ganador de la semana no limpia el finde')">Ganador no limpia el finde</button>
+      <button mat-button (click)="copyAgreementSuggestion('El último invita a cenar este viernes')">Último invita a cenar</button>
+      <button mat-button (click)="copyAgreementSuggestion('El ganador elige peli y plan del domingo')">Ganador elige plan del domingo</button>
+    </div>
+  </div>
+
   <div *ngIf="loading">Cargando...</div>
   <div *ngIf="error" class="error">{{ error }}</div>
 

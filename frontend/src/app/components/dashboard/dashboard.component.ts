@@ -21,6 +21,12 @@ interface DashboardStats {
   pendingRewards: number;
 }
 
+interface WeekDaySummary {
+  label: string;
+  count: number;
+  isToday: boolean;
+}
+
 @Component({
   selector: 'app-dashboard',
   templateUrl: './dashboard.component.html',
@@ -35,6 +41,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   upcomingTasks: Task[] = [];
   userPoints: UserPoints | null = null;
   unclaimedRewards: Reward[] = [];
+  weekOverview: WeekDaySummary[] = [];
   stats: DashboardStats = {
     totalTasks: 0,
     completedToday: 0,
@@ -201,6 +208,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       weeklyPoints: this.userPoints?.weeklyPoints || 0,
       pendingRewards: this.unclaimedRewards.length
     };
+    this.weekOverview = this.buildWeekOverview();
   }
 
   getCompletionPercentage(): number {
@@ -221,6 +229,56 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
   }
 
+  getDisplayName(): string {
+    const source = this.user?.name || this.user?.username || this.user?.email || 'Usuario';
+    return source.split(' ')[0];
+  }
+
+  getAvatarUrl(): string | null {
+    if (this.user?.avatar && (this.user.avatar.startsWith('http') || this.user.avatar.startsWith('data:'))) {
+      return this.user.avatar;
+    }
+    return null;
+  }
+
+  getInitial(): string {
+    const source = this.user?.username || this.user?.name || this.user?.email || 'U';
+    return source.slice(0, 1).toUpperCase();
+  }
+
+  getVisibleTasks(): Task[] {
+    return [...this.todayTasks, ...this.upcomingTasks]
+      .sort((a, b) => this.getTaskDate(a).getTime() - this.getTaskDate(b).getTime())
+      .slice(0, 6);
+  }
+
+  isTaskToday(task: Task): boolean {
+    return this.formatLocalDate(this.getTaskDate(task)) === this.formatLocalDate(new Date());
+  }
+
+  getTaskBadge(task: Task): string {
+    if (this.isTaskToday(task)) {
+      return 'Hoy';
+    }
+    return this.getWeekdayLabel(this.getTaskDate(task));
+  }
+
+  getTaskScheduleText(task: Task): string {
+    if (task.intervalType === 'daily') return 'Cada día';
+    if (task.intervalType === 'weekly') return 'Cada semana';
+    if (task.intervalType === 'monthly') return 'Cada mes';
+    if (task.intervalType === 'yearly') return 'Cada año';
+    if (task.intervalType === 'days' && task.intervalValue) {
+      return `Cada ${task.intervalValue} días`;
+    }
+    if (task.intervalType === 'hours' && task.intervalValue) {
+      return `Cada ${task.intervalValue} horas`;
+    }
+    const date = this.getTaskDate(task);
+    const label = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).format(date);
+    return `Programada ${label}`;
+  }
+
   getMotivationalMessage(): string {
     const percentage = this.getCompletionPercentage();
 
@@ -239,6 +297,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   navigateToTasks(): void {
     this.router.navigate(['/app/tasks']);
+  }
+
+  navigateToTaskRegister(): void {
+    this.router.navigate(['/app/tasks/register']);
   }
 
   navigateToCalendar(): void {
@@ -333,5 +395,50 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   refresh(): void {
     this.loadDashboardData();
+  }
+
+  private buildWeekOverview(): WeekDaySummary[] {
+    const now = new Date();
+    const weekStart = new Date(now);
+    const currentDay = weekStart.getDay();
+    const offsetToMonday = (currentDay + 6) % 7;
+    weekStart.setDate(weekStart.getDate() - offsetToMonday);
+    weekStart.setHours(0, 0, 0, 0);
+
+    const labels = ['L', 'Ma', 'Mi', 'J', 'V', 'S', 'D'];
+    const sourceTasks = [...this.todayTasks, ...this.upcomingTasks];
+
+    return Array.from({ length: 7 }).map((_, index) => {
+      const dayDate = new Date(weekStart);
+      dayDate.setDate(weekStart.getDate() + index);
+      const dayKey = this.formatLocalDate(dayDate);
+      const count = sourceTasks.filter(task => this.formatLocalDate(this.getTaskDate(task)) === dayKey).length;
+      return {
+        label: labels[index],
+        count,
+        isToday: this.formatLocalDate(dayDate) === this.formatLocalDate(now)
+      };
+    });
+  }
+
+  private getWeekdayLabel(date: Date): string {
+    const day = date.getDay();
+    if (day === 0) return 'Dom';
+    if (day === 1) return 'Lun';
+    if (day === 2) return 'Mar';
+    if (day === 3) return 'Mié';
+    if (day === 4) return 'Jue';
+    if (day === 5) return 'Vie';
+    return 'Sáb';
+  }
+
+  private getTaskDate(task: Task): Date {
+    if (task.scheduledDate) {
+      return new Date(task.scheduledDate);
+    }
+    if (task.dueDate) {
+      return new Date(task.dueDate);
+    }
+    return new Date();
   }
 }

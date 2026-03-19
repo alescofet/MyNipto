@@ -78,6 +78,8 @@ export class StatsComponent implements OnInit {
   completionTrendData: any[] = [];
   emojiDistributionData: any[] = [];
   weeklyProgressData: any[] = [];
+  effortBalanceScore = 100;
+  effortBalanceLabel = 'Excelente';
 
   // View options
   selectedView: number = 0; // 0: overview, 1: users, 2: trends, 3: emojis
@@ -199,6 +201,24 @@ export class StatsComponent implements OnInit {
       completionTrends: this.calculateCompletionTrends(filteredTasks, filteredCompletedTasks),
       emojiStats: this.calculateEmojiStats(filteredCompletedTasks)
     };
+    this.updateEffortBalance();
+  }
+
+  private updateEffortBalance(): void {
+    if (this.userStats.length <= 1) {
+      this.effortBalanceScore = 100;
+      this.effortBalanceLabel = 'Excelente';
+      return;
+    }
+
+    const values = this.userStats.map(user => user.completedTasks);
+    const avg = values.reduce((a, b) => a + b, 0) / values.length;
+    const variance = values.reduce((sum, value) => sum + Math.pow(value - avg, 2), 0) / values.length;
+    const std = Math.sqrt(variance);
+    const normalized = avg > 0 ? std / avg : 1;
+    const score = Math.max(0, Math.min(100, Math.round(100 - normalized * 100)));
+    this.effortBalanceScore = score;
+    this.effortBalanceLabel = score >= 80 ? 'Excelente' : score >= 60 ? 'Bueno' : score >= 40 ? 'Mejorable' : 'Desbalanceado';
   }
 
   private filterTasksByPeriod(tasks: any[], filters: StatsFilter): any[] {

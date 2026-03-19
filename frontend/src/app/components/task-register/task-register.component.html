@@ -1,0 +1,119 @@
+<div class="task-register-container" *ngIf="!loading; else loadingTemplate">
+  <div class="header-row">
+    <button class="back-btn" mat-icon-button (click)="goBack()" aria-label="Volver">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+  </div>
+
+  <div class="section">
+    <div class="section-heading">
+      <div class="icon-wrap">
+        <mat-icon>groups</mat-icon>
+      </div>
+      <div>
+        <h2>Miembros</h2>
+        <p>¿Quién hizo la tarea o ayudó?</p>
+      </div>
+    </div>
+
+    <div class="members-grid">
+      <button
+        type="button"
+        class="member-chip"
+        *ngFor="let member of members"
+        [class.selected]="selectedMemberId === member.id"
+        (click)="selectedMemberId = member.id"
+      >
+        <img *ngIf="member.avatar; else memberFallback" [src]="member.avatar" [alt]="member.name">
+        <ng-template #memberFallback>
+          <span>{{ memberInitials(member.name) }}</span>
+        </ng-template>
+        <mat-icon *ngIf="selectedMemberId === member.id">check_circle</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-heading">
+      <div class="icon-wrap">
+        <mat-icon>calendar_month</mat-icon>
+      </div>
+      <div>
+        <h2>Fecha</h2>
+        <p>Dentro de la semana actual</p>
+      </div>
+    </div>
+
+    <mat-button-toggle-group
+      class="date-toggle"
+      [value]="selectedDateMode"
+      (change)="setDateMode($event.value)"
+    >
+      <mat-button-toggle value="now">Ahora mismo</mat-button-toggle>
+      <mat-button-toggle value="before">Antes</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    <div class="date-picker-wrap" *ngIf="selectedDateMode === 'before'">
+      <input type="date" [(ngModel)]="selectedDate">
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-heading">
+      <div class="icon-wrap">
+        <mat-icon>task_alt</mat-icon>
+      </div>
+      <div>
+        <h2>Tareas</h2>
+        <p>Tareas completadas</p>
+      </div>
+    </div>
+
+    <div class="category-row">
+      <button
+        type="button"
+        class="category-chip"
+        *ngFor="let category of categories"
+        [class.active]="selectedCategory === category.key"
+        (click)="selectCategory(category.key)"
+      >
+        {{ category.emoji }}
+      </button>
+    </div>
+
+    <div class="tasks-list">
+      <button
+        type="button"
+        class="task-row"
+        *ngFor="let task of visibleTasks()"
+        [class.checked]="task.selected"
+        [class.completed]="task.completed"
+        (click)="toggleTaskSelection(task)"
+      >
+        <span class="check-circle"></span>
+        <span class="task-text">{{ task.name }}</span>
+        <span class="points">{{ task.points }} puntos</span>
+      </button>
+    </div>
+  </div>
+
+  <button
+    type="button"
+    class="submit-btn"
+    [disabled]="isSubmitDisabled()"
+    (click)="submit()"
+  >
+    {{ saving ? 'Registrando...' : 'Registrar y ganar' }}
+  </button>
+</div>
+
+<ng-template #loadingTemplate>
+  <div class="loading-wrap">
+    <mat-spinner diameter="46"></mat-spinner>
+  </div>
+</ng-template>
+
+<div class="error-wrap" *ngIf="error">
+  <mat-icon>error</mat-icon>
+  <p>{{ error }}</p>
+</div>

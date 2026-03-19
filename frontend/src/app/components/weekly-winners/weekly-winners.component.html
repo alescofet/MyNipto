@@ -1,0 +1,43 @@
+<div class="winners-container">
+  <div class="header">
+    <h1>Historial de Ganadores</h1>
+    <p>Resumen semanal de quién ganó en cada ciclo.</p>
+    <div class="cycle-info">
+      <span>Semana actual: {{ currentWeekLabel }}</span>
+      <span>Reinicio en {{ daysUntilReset }} día(s)</span>
+    </div>
+  </div>
+
+  <div class="loading" *ngIf="loading">
+    <mat-spinner diameter="42"></mat-spinner>
+  </div>
+
+  <div class="error" *ngIf="error && !loading">{{ error }}</div>
+
+  <div class="table-wrapper" *ngIf="!loading && !error">
+    <table class="winners-table" *ngIf="weeklyWinners.length > 0; else emptyState">
+      <thead>
+        <tr>
+          <th>Semana</th>
+          <th>Ganador</th>
+          <th>Último</th>
+          <th>Diferencia</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of weeklyWinners">
+          <td>{{ item.year }}-W{{ item.week }}</td>
+          <td>{{ item.winnerName }}</td>
+          <td>{{ item.loserName }}</td>
+          <td>{{ item.pointDifference }}</td>
+          <td>{{ item.status }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <ng-template #emptyState>
+      <div class="empty">Todavía no hay ganadores semanales registrados.</div>
+    </ng-template>
+  </div>
+</div>

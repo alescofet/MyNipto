@@ -35,6 +35,14 @@
           <mat-icon matListIcon>leaderboard</mat-icon>
           <span matLine>Ranking</span>
         </a>
+        <a mat-list-item routerLink="/app/winners" routerLinkActive="active" (click)="drawer.close()">
+          <mat-icon matListIcon>emoji_events</mat-icon>
+          <span matLine>Ganadores</span>
+        </a>
+        <a mat-list-item routerLink="/app/notifications" routerLinkActive="active" (click)="drawer.close()">
+          <mat-icon matListIcon>notifications</mat-icon>
+          <span matLine>Notificaciones</span>
+        </a>
         <a mat-list-item routerLink="/app/households" routerLinkActive="active" (click)="drawer.close()">
           <mat-icon matListIcon>home</mat-icon>
           <span matLine>Hogares</span>
@@ -64,6 +72,10 @@
 
         <span class="spacer"></span>
 
+        <button mat-icon-button routerLink="/app/notifications" class="notifications-btn" [matBadge]="unreadNotifications$ | async" matBadgeColor="warn" [matBadgeHidden]="(unreadNotifications$ | async) === 0">
+          <mat-icon aria-label="Notificaciones">notifications</mat-icon>
+        </button>
+
         <!-- User info and actions -->
         <div class="user-info" *ngIf="currentUser$ | async as user">
           <div class="user-avatar">
@@ -84,6 +96,14 @@
         </button>
 
         <mat-menu #userMenu="matMenu">
+          <button mat-menu-item routerLink="/app/notifications">
+            <mat-icon aria-label="Notificaciones">notifications</mat-icon>
+            <span>Notificaciones</span>
+          </button>
+          <button mat-menu-item routerLink="/app/winners">
+            <mat-icon aria-label="Ganadores">emoji_events</mat-icon>
+            <span>Ganadores</span>
+          </button>
           <button mat-menu-item routerLink="/app/households">
             <mat-icon aria-label="Mis Hogares">home</mat-icon>
             <span>Mis Hogares</span>
@@ -104,6 +124,24 @@
       <main class="main-content">
         <router-outlet></router-outlet>
       </main>
+
+      <nav class="mobile-bottom-nav">
+        <a routerLink="/app" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" aria-label="Inicio">
+          <mat-icon>home</mat-icon>
+        </a>
+        <a routerLink="/app/tasks" routerLinkActive="active" aria-label="Tareas">
+          <mat-icon>assignment</mat-icon>
+        </a>
+        <a routerLink="/app/calendar" routerLinkActive="active" aria-label="Calendario">
+          <mat-icon>calendar_month</mat-icon>
+        </a>
+        <a routerLink="/app/stats" routerLinkActive="active" aria-label="Estadísticas">
+          <mat-icon>bar_chart</mat-icon>
+        </a>
+        <a routerLink="/app/settings" routerLinkActive="active" aria-label="Configuración">
+          <mat-icon>settings</mat-icon>
+        </a>
+      </nav>
     </mat-sidenav-content>
   </mat-sidenav-container>
 

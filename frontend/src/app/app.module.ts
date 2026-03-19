@@ -55,13 +55,16 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { NgModule } from '@angular/core';
+import { NotificationsComponent } from './components/notifications/notifications.component';
 import { RewardService } from './services/reward.service';
 import { RewardsComponent } from './components/rewards/rewards.component';
 import { SettingsComponent } from './components/settings/settings.component';
 import { SignupComponent } from './components/signup/signup.component';
 import { StatsComponent } from './components/stats/stats.component';
+import { TaskRegisterComponent } from './components/task-register/task-register.component';
 import { TaskService } from './services/task.service';
 import { TasksComponent } from './components/tasks/tasks.component';
+import { WeeklyWinnersComponent } from './components/weekly-winners/weekly-winners.component';
 
 @NgModule({
   declarations: [
@@ -79,7 +82,10 @@ import { TasksComponent } from './components/tasks/tasks.component';
     LeaderboardComponent,
     CallbackComponent,
     HouseholdsComponent,
-    HouseholdSettingsComponent
+    HouseholdSettingsComponent,
+    NotificationsComponent,
+    WeeklyWinnersComponent,
+    TaskRegisterComponent
   ],
   imports: [
     BrowserModule,

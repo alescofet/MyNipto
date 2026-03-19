@@ -1,0 +1,65 @@
+.winners-container {
+  padding: 20px;
+}
+
+.header h1 {
+  margin: 0;
+}
+
+.header p {
+  margin: 8px 0 0;
+  color: #616161;
+}
+
+.cycle-info {
+  margin-top: 10px;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  color: #374151;
+  font-size: 0.92rem;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 28px 0;
+}
+
+.error {
+  color: #c62828;
+  background: #ffebee;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.table-wrapper {
+  margin-top: 20px;
+}
+
+.winners-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.winners-table th,
+.winners-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #eceff1;
+  text-align: left;
+}
+
+.winners-table th {
+  background: #f5f7fa;
+  color: #374151;
+}
+
+.empty {
+  background: #fafafa;
+  border-radius: 8px;
+  padding: 16px;
+  color: #6b7280;
+}

@@ -9,11 +9,15 @@ import { environment } from '../../environments/environment';
 export interface CreateTaskData {
   title: string;
   description?: string;
-  emoji: string;
+  points?: number;
+  assignedTo?: string;
+  dueDate?: string;
+  priority?: 'low' | 'medium' | 'high';
+  tags?: string[];
+  recurrenceRule?: string;
+  emoji?: string;
   category?: 'gatos' | 'cocina' | 'limpieza' | 'basura' | 'ropa';
   room?: string;
-  points: number;
-  assignedTo?: string;
   automation?: {
     enabled: boolean;
     interval?: 'daily' | 'weekly' | 'monthly';
@@ -25,17 +29,13 @@ export interface CreateTaskData {
 export interface UpdateTaskData {
   title?: string;
   description?: string;
-  emoji?: string;
-  category?: 'gatos' | 'cocina' | 'limpieza' | 'basura' | 'ropa';
-  room?: string;
   points?: number;
   assignedTo?: string;
-  automation?: {
-    enabled: boolean;
-    interval?: 'daily' | 'weekly' | 'monthly';
-    intervalValue?: number;
-  };
-  scheduledDate?: string;
+  dueDate?: string;
+  priority?: 'low' | 'medium' | 'high';
+  tags?: string[];
+  recurrenceRule?: string;
+  status?: 'pending' | 'completed';
 }
 
 export interface RescheduleTaskData {
@@ -88,10 +88,22 @@ export class TaskService {
       });
     }
 
-    return this.http.get<{ success: boolean; data: Task[]; pagination?: any }>(
+    return this.http.get<any>(
       `${this.API_URL}/households/${householdId}/tasks`,
       { params }
     ).pipe(
+      map((resp: any): { success: boolean; data: Task[]; pagination?: any } => {
+        if (Array.isArray(resp)) {
+          return { success: true, data: resp as Task[] };
+        }
+        if (resp?.data && Array.isArray(resp.data)) {
+          return { success: !!resp.success || true, data: resp.data as Task[], pagination: resp.pagination };
+        }
+        if (resp?.data?.tasks && Array.isArray(resp.data.tasks)) {
+          return { success: !!resp.success || true, data: resp.data.tasks as Task[], pagination: resp.pagination };
+        }
+        return { success: !!resp?.success, data: [] };
+      }),
       catchError(this.handleError)
     );
   }
@@ -288,20 +300,28 @@ export class TaskService {
    * Get household settings
    */
   getHouseholdSettings(householdId: string): Observable<{ success: boolean; data: any }> {
-    return this.http.get<{ success: boolean; data: any }>(`${this.API_URL}/households/${householdId}/settings`)
-      .pipe(
-        catchError(this.handleError)
-      );
+    return this.http.get<{ success: boolean; data: any }>(`${this.API_URL}/households/${householdId}/settings`).pipe(
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 404) {
+          return this.http.get<{ success: boolean; data: any }>(`${this.API_URL}/households/${householdId}`);
+        }
+        return this.handleError(error);
+      })
+    );
   }
 
   /**
    * Update household settings
    */
   updateHouseholdSettings(householdId: string, settingsData: any): Observable<{ success: boolean; data: any }> {
-    return this.http.put<{ success: boolean; data: any }>(`${this.API_URL}/households/${householdId}/settings`, settingsData)
-      .pipe(
-        catchError(this.handleError)
-      );
+    return this.http.put<{ success: boolean; data: any }>(`${this.API_URL}/households/${householdId}/settings`, settingsData).pipe(
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 404) {
+          return this.http.put<{ success: boolean; data: any }>(`${this.API_URL}/households/${householdId}`, settingsData);
+        }
+        return this.handleError(error);
+      })
+    );
   }
 
   /**

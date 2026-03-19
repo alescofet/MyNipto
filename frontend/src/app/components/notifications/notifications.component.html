@@ -1,0 +1,27 @@
+<div class="notifications-container">
+  <div class="header">
+    <h1>Notificaciones</h1>
+    <div class="actions">
+      <button mat-stroked-button color="primary" (click)="markAllAsRead()">Marcar todo leído</button>
+      <button mat-stroked-button color="warn" (click)="clearAll()">Vaciar</button>
+    </div>
+  </div>
+
+  <div class="list" *ngIf="notifications$ | async as notifications">
+    <div class="empty" *ngIf="notifications.length === 0">No hay notificaciones todavía.</div>
+
+    <div
+      class="notification-card"
+      *ngFor="let notification of notifications"
+      [class.unread]="!notification.read"
+      (click)="markAsRead(notification.id)"
+    >
+      <div class="title-row">
+        <h3>{{ notification.title }}</h3>
+        <span class="type">{{ notification.type }}</span>
+      </div>
+      <p>{{ notification.message }}</p>
+      <span class="date">{{ notification.createdAt | date:'short' }}</span>
+    </div>
+  </div>
+</div>

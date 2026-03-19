@@ -6,6 +6,43 @@
       <p class="subtitle">Gestiona y rastrea todas las tareas del hogar</p>
     </div>
     <div class="header-actions">
+      <div class="basic-filters">
+        <button
+          mat-icon-button
+          type="button"
+          *ngFor="let filter of basicCategoryFilters"
+          class="basic-filter-btn"
+          [class.active]="isBasicCategorySelected(filter.category)"
+          (click)="toggleBasicCategory(filter.category)"
+          [matTooltip]="filter.label"
+          [attr.aria-label]="filter.label"
+        >
+          <mat-icon>{{ filter.icon }}</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          class="basic-filter-btn"
+          [class.active]="hasSelectedBasicCategories()"
+          (click)="toggleAllBasicCategories()"
+          matTooltip="Activar/desactivar todas"
+          aria-label="Activar o desactivar todas las categorías"
+        >
+          <mat-icon>tune</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          color="accent"
+          class="basic-filter-btn create-pack-btn"
+          (click)="createBasicTasks()"
+          [disabled]="creatingBasicTasks || !hasSelectedBasicCategories()"
+          matTooltip="Crear tareas básicas filtradas"
+          aria-label="Crear tareas básicas filtradas"
+        >
+          <mat-icon>{{ creatingBasicTasks ? 'hourglass_top' : 'playlist_add_check' }}</mat-icon>
+        </button>
+      </div>
       <button mat-raised-button color="primary" (click)="showCreateTaskForm()" class="create-button">
         <mat-icon aria-label="Agregar nueva tarea">add</mat-icon>
         Nueva Tarea
@@ -132,6 +169,7 @@
           <mat-form-field appearance="outline" class="form-field">
             <mat-label>Asignado a</mat-label>
             <mat-select formControlName="assignedTo" placeholder="Selecciona miembro">
+              <mat-option value="">Cualquiera (competitiva)</mat-option>
               <mat-option *ngFor="let member of householdMembers" [value]="member?._id">
                 {{ member?.username ?? member?.name }}
               </mat-option>
@@ -165,70 +203,25 @@
   <mat-card class="filters-card" *ngIf="!loading">
     <mat-card-content>
       <form [formGroup]="filterForm" class="filters-form">
-        <div class="filters-row">
+        <div class="filters-simple">
           <mat-form-field appearance="outline" class="search-field">
             <mat-label>Buscar tareas</mat-label>
             <input matInput formControlName="search" placeholder="Buscar por nombre o descripción">
             <mat-icon matSuffix>search</mat-icon>
           </mat-form-field>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Categoría</mat-label>
-            <mat-select formControlName="category">
-              <mat-option value="">Todas las categorías</mat-option>
-              <mat-option *ngFor="let category of categories" [value]="category">
-                {{ getCategoryEmoji(category) }} {{ category | titlecase }}
-              </mat-option>
-            </mat-select>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Emoji</mat-label>
-            <mat-select formControlName="emoji">
-              <mat-option value="">Todos los emojis</mat-option>
-              <mat-option *ngFor="let emoji of emojis" [value]="emoji">
-                {{ emoji }} {{ emoji }}
-              </mat-option>
-            </mat-select>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Asignado a</mat-label>
-            <mat-select formControlName="assignedTo">
-              <mat-option value="">Todos los miembros</mat-option>
-              <mat-option *ngFor="let member of householdMembers" [value]="member?._id">
-                {{ member?.username ?? member?.name }}
-              </mat-option>
-            </mat-select>
-          </mat-form-field>
-        </div>
-
-        <div class="filters-row">
-          <mat-form-field appearance="outline">
-            <mat-label>Estado</mat-label>
-            <mat-select formControlName="status">
-              <mat-option *ngFor="let option of statusOptions" [value]="option.value">
-                {{ option.label }}
-              </mat-option>
-            </mat-select>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Intervalo</mat-label>
-            <mat-select formControlName="intervalType">
-              <mat-option *ngFor="let option of intervalOptions" [value]="option.value">
-                {{ option.label }}
-              </mat-option>
-            </mat-select>
-          </mat-form-field>
-
-          <div class="view-controls">
-            <button mat-icon-button (click)="toggleViewMode()" [matTooltip]="viewMode === 'list' ? 'Vista de Cuadrícula' : 'Vista de Lista'">
-              <mat-icon>{{ viewMode === 'list' ? 'grid_view' : 'view_list' }}</mat-icon>
-            </button>
-            <button mat-button (click)="clearFilters()">
-              <mat-icon>clear</mat-icon>
-              Limpiar Filtros
+          <div class="category-icon-filters">
+            <button
+              mat-icon-button
+              type="button"
+              *ngFor="let item of basicCategoryFilters"
+              class="category-icon-btn"
+              [class.active]="isTaskCategoryFilterSelected(item.category)"
+              (click)="toggleTaskCategoryFilter(item.category)"
+              [matTooltip]="item.label"
+              [attr.aria-label]="item.label"
+            >
+              <mat-icon>{{ item.icon }}</mat-icon>
             </button>
           </div>
         </div>
@@ -311,13 +304,13 @@
                     mat-raised-button
                     color="primary"
                     (click)="onCompleteClick(task)"
-                    [disabled]="task.ui?.processing || task.completed"
+                    [disabled]="task.ui?.processing || task.completed || (task._id && pendingCompletionTaskIds.has(task._id))"
                     [attr.aria-busy]="task.ui?.processing ? 'true' : 'false'"
                     aria-label="Marcar como completada"
                     matTooltip="Marcar como completada">
               <span class="btn-icon" *ngIf="!task.ui?.processing">✓</span>
               <mat-icon class="spin" *ngIf="task.ui?.processing">autorenew</mat-icon>
-              <span class="btn-text">{{ task.completed ? 'Completada' : (task.ui?.processing ? 'Procesando...' : 'Marcar como completada') }}</span>
+              <span class="btn-text">{{ task.completed ? 'Completada' : ((task._id && pendingCompletionTaskIds.has(task._id)) ? 'Pendiente de aprobación' : (task.ui?.processing ? 'Procesando...' : 'Marcar como completada')) }}</span>
             </button>
 
               <button mat-icon-button [matMenuTriggerFor]="taskMenu" [attr.aria-label]="'Acciones de tarea para ' + getTaskName(task)" aria-haspopup="true">
@@ -382,13 +375,13 @@
                   mat-raised-button
                   color="primary"
                   (click)="onCompleteClick(task)"
-                  [disabled]="task.ui?.processing || task.completed"
+                  [disabled]="task.ui?.processing || task.completed || (task._id && pendingCompletionTaskIds.has(task._id))"
                   [attr.aria-busy]="task.ui?.processing ? 'true' : 'false'"
                   aria-label="Marcar como completada"
                   matTooltip="Marcar como completada">
             <span class="btn-icon" *ngIf="!task.ui?.processing">✓</span>
             <mat-icon class="spin" *ngIf="task.ui?.processing">autorenew</mat-icon>
-            <span class="btn-text">{{ task.completed ? 'Completada' : (task.ui?.processing ? 'Procesando...' : 'Marcar como completada') }}</span>
+            <span class="btn-text">{{ task.completed ? 'Completada' : ((task._id && pendingCompletionTaskIds.has(task._id)) ? 'Pendiente de aprobación' : (task.ui?.processing ? 'Procesando...' : 'Marcar como completada')) }}</span>
           </button>
           <button mat-icon-button (click)="editTask(task)" matTooltip="Editar">
             <mat-icon>edit</mat-icon>

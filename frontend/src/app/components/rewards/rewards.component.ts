@@ -1,10 +1,13 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { Subscription } from 'rxjs';
-import { RewardService } from '../../services/reward.service';
-import { Reward } from '../../models/reward.model';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+
 import { AuthService } from '../../services/auth.service';
-import { HouseholdService } from '../../services/household.service';
 import { Household } from '../../models/household.model';
+import { HouseholdService } from '../../services/household.service';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { NotificationService } from '../../services/notification.service';
+import { Reward } from '../../models/reward.model';
+import { RewardService } from '../../services/reward.service';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-rewards',
@@ -22,7 +25,9 @@ export class RewardsComponent implements OnInit, OnDestroy {
   constructor(
     private rewardService: RewardService,
     private authService: AuthService,
-    private householdService: HouseholdService
+    private householdService: HouseholdService,
+    private notificationService: NotificationService,
+    private snackBar: MatSnackBar
   ) {}
 
   ngOnInit(): void {
@@ -49,7 +54,7 @@ export class RewardsComponent implements OnInit, OnDestroy {
   loadRewards(householdId: string): void {
     this.loading = true;
     this.error = null;
-    
+
     this.rewardService.getRewards(householdId).subscribe({
       next: (resp: any) => {
         this.rewards = resp.data || [];
@@ -62,11 +67,41 @@ export class RewardsComponent implements OnInit, OnDestroy {
     });
   }
 
+  triggerWeeklyRewards(): void {
+    if (!this.activeHousehold?._id) {
+      return;
+    }
+    this.rewardService.checkWeeklyRewards(this.activeHousehold._id).subscribe({
+      next: (response) => {
+        const created = response?.data?.rewardsCreated?.length || 0;
+        this.notificationService.addNotification('weekly', 'Cierre semanal ejecutado', `Se generaron ${created} recompensa(s) semanales`);
+        this.snackBar.open(`Se generaron ${created} recompensas`, 'Cerrar', { duration: 3000 });
+        this.loadRewards(this.activeHousehold!._id);
+      },
+      error: () => {
+        this.snackBar.open('No se pudo ejecutar el cierre semanal', 'Cerrar', { duration: 3000 });
+      }
+    });
+  }
+
+  copyAgreementSuggestion(text: string): void {
+    navigator.clipboard.writeText(text).then(() => {
+      this.snackBar.open('Acuerdo copiado al portapapeles', 'Cerrar', { duration: 2500 });
+    }).catch(() => {
+      this.snackBar.open('No se pudo copiar el acuerdo', 'Cerrar', { duration: 2500 });
+    });
+  }
+
   accept(rewardId: string): void {
     if (this.activeHousehold) {
       this.rewardService
         .acceptReward(rewardId)
-        .subscribe({ next: () => this.loadRewards(this.activeHousehold!._id) });
+        .subscribe({
+          next: () => {
+            this.notificationService.addNotification('reward', 'Recompensa aceptada', 'Aceptaste una recompensa semanal');
+            this.loadRewards(this.activeHousehold!._id);
+          }
+        });
     }
   }
 
@@ -74,7 +109,12 @@ export class RewardsComponent implements OnInit, OnDestroy {
     if (this.activeHousehold) {
       this.rewardService
         .declineReward(rewardId)
-        .subscribe({ next: () => this.loadRewards(this.activeHousehold!._id) });
+        .subscribe({
+          next: () => {
+            this.notificationService.addNotification('reward', 'Recompensa rechazada', 'Rechazaste una recompensa semanal');
+            this.loadRewards(this.activeHousehold!._id);
+          }
+        });
     }
   }
 
@@ -82,7 +122,12 @@ export class RewardsComponent implements OnInit, OnDestroy {
     if (this.activeHousehold) {
       this.rewardService
         .updateReward(rewardId, { status: 'completed' })
-        .subscribe({ next: () => this.loadRewards(this.activeHousehold!._id) });
+        .subscribe({
+          next: () => {
+            this.notificationService.addNotification('reward', 'Recompensa completada', 'Se completó una recompensa del hogar');
+            this.loadRewards(this.activeHousehold!._id);
+          }
+        });
     }
   }
 
@@ -100,6 +145,6 @@ export class RewardsComponent implements OnInit, OnDestroy {
     if (!uid) return false;
     const winnerId = r.winner && r.winner._id;
     const loserId = r.loser && r.loser._id;
-    return winnerId === uid || loserId === uid; 
+    return winnerId === uid || loserId === uid;
   }
 }

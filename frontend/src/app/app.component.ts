@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService } from './services/auth.service';
 import { HouseholdService, Household } from './services/household.service';
+import { NotificationService } from './services/notification.service';
 import { Router } from '@angular/router';
 
 @Component({
@@ -15,10 +16,12 @@ export class AppComponent implements OnInit {
   currentUser$: Observable<any>;
   isLoading$: Observable<boolean>;
   activeHousehold$: Observable<Household | null>;
+  unreadNotifications$: Observable<number>;
 
   constructor(
     private authService: AuthService,
     private householdService: HouseholdService,
+    private notificationService: NotificationService,
     private router: Router
   ) {
     console.log('App - *** APP COMPONENT CONSTRUCTOR CALLED ***');
@@ -26,12 +29,14 @@ export class AppComponent implements OnInit {
     this.currentUser$ = this.authService.currentUser$;
     this.isLoading$ = this.authService.isLoading$;
     this.activeHousehold$ = this.householdService.activeHousehold$;
+    this.unreadNotifications$ = this.notificationService.unreadCount$;
   }
 
   ngOnInit(): void {
     console.log('App - *** APP COMPONENT ngOnInit CALLED ***');
     // Initialize authentication state
     this.authService.initializeAuth();
+    this.notificationService.requestBrowserPermission();
   }
 
   logout(): void {

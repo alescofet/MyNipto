@@ -10,17 +10,12 @@ import { Household } from '../../models/household.model';
 import { HouseholdService } from '../../services/household.service';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { NotificationService } from '../../services/notification.service';
 import { Task } from '../../models/task.model';
 import { UserService } from '../../services/user.service';
 
 interface TaskFilter {
   search: string;
-  category: string;
-  room: string; // Keep for backward compatibility
-  emoji: string;
-  assignedTo: string;
-  status: 'all' | 'pending' | 'completed' | 'overdue';
-  intervalType: string;
 }
 
 interface TaskStats {
@@ -30,6 +25,8 @@ interface TaskStats {
   overdue: number;
   completionRate: number;
 }
+
+type BasicTaskCategory = 'gatos' | 'cocina' | 'limpieza' | 'basura' | 'ropa';
 
 @Component({
   selector: 'app-tasks',
@@ -75,6 +72,9 @@ export class TasksComponent implements OnInit, OnDestroy {
   showCreateForm = false;
   editingTask: Task | null = null;
   selectedTasks: Task[] = [];
+  requireManualApproval = false;
+  pendingCompletionTaskIds = new Set<string>();
+  creatingBasicTasks = false;
 
   // Forms
   filterForm!: FormGroup;
@@ -99,6 +99,90 @@ export class TasksComponent implements OnInit, OnDestroy {
   viewMode: 'list' | 'grid' = 'list';
   sortBy: 'name' | 'dueDate' | 'points' | 'assignedTo' = 'dueDate';
   sortDirection: 'asc' | 'desc' = 'asc';
+  basicTaskTemplates: Array<{ title: string; category: BasicTaskCategory; points: number; interval: 'daily' | 'weekly' | 'monthly' }> = [
+    { title: 'Colocar la compra', category: 'cocina', points: 11, interval: 'weekly' },
+    { title: 'Comprar filtro de la Brita', category: 'cocina', points: 6, interval: 'monthly' },
+    { title: 'Hacer la compra online', category: 'cocina', points: 11, interval: 'weekly' },
+    { title: 'Ir a comprar', category: 'cocina', points: 11, interval: 'weekly' },
+
+    { title: 'Limpiar el baño grande', category: 'limpieza', points: 33, interval: 'weekly' },
+    { title: 'Limpiar el baño pequeño', category: 'limpieza', points: 33, interval: 'weekly' },
+
+    { title: 'Cambiar mantel', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Guardar zapatos', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Inflar el puf', category: 'limpieza', points: 6, interval: 'monthly' },
+    { title: 'Limpiar enchufes y interruptores', category: 'limpieza', points: 33, interval: 'monthly' },
+    { title: 'Limpiar mueble', category: 'limpieza', points: 22, interval: 'weekly' },
+    { title: 'Limpiar sofá', category: 'limpieza', points: 11, interval: 'weekly' },
+    { title: 'Limpiar zapatero', category: 'limpieza', points: 22, interval: 'monthly' },
+    { title: 'Ordenar el salón', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Pasar el plumero', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Rellenar agua radiadores', category: 'limpieza', points: 11, interval: 'monthly' },
+
+    { title: 'Limpiar cubo de basura', category: 'basura', points: 6, interval: 'weekly' },
+    { title: 'Tirar la basura', category: 'basura', points: 6, interval: 'daily' },
+
+    { title: 'Cambiar toallas y trapos cocina', category: 'ropa', points: 6, interval: 'weekly' },
+    { title: 'Doblar la ropa', category: 'ropa', points: 17, interval: 'weekly' },
+    { title: 'Lavar fundas exteriores', category: 'ropa', points: 33, interval: 'monthly' },
+    { title: 'Lavar sábanas y toallas', category: 'ropa', points: 17, interval: 'weekly' },
+    { title: 'Limpiar filtro de lavadora 6meses', category: 'ropa', points: 11, interval: 'monthly' },
+    { title: 'Limpiar lavadora', category: 'ropa', points: 28, interval: 'monthly' },
+    { title: 'Poner una lavadora', category: 'ropa', points: 17, interval: 'weekly' },
+    { title: 'Vaciar la cesta de la ropa sucia', category: 'ropa', points: 6, interval: 'weekly' },
+
+    { title: 'Aspirar Niro', category: 'limpieza', points: 11, interval: 'monthly' },
+    { title: 'Aspirar Peugeot', category: 'limpieza', points: 11, interval: 'monthly' },
+    { title: 'Hinchar ruedas Niro', category: 'limpieza', points: 6, interval: 'monthly' },
+    { title: 'Hinchar ruedas Peugeot', category: 'limpieza', points: 6, interval: 'monthly' },
+    { title: 'Lavar Niro', category: 'limpieza', points: 22, interval: 'monthly' },
+    { title: 'Lavar Peugeot', category: 'limpieza', points: 22, interval: 'monthly' },
+    { title: 'Llevar/Traer del taller Niro', category: 'limpieza', points: 11, interval: 'monthly' },
+    { title: 'Llevar/Traer del taller Peugeot', category: 'limpieza', points: 11, interval: 'monthly' },
+
+    { title: 'Reparar 15 min', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Reparar 30 min', category: 'limpieza', points: 17, interval: 'weekly' },
+    { title: 'Reparar 60min', category: 'limpieza', points: 33, interval: 'monthly' },
+    { title: 'Reponer/rellenar jabón, papel y botes', category: 'limpieza', points: 6, interval: 'weekly' },
+
+    { title: 'Cambiar agua 🌻', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Cambiar agua 🌿', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Cortar el césped', category: 'limpieza', points: 33, interval: 'monthly' },
+    { title: 'Cuidar el jardín', category: 'limpieza', points: 33, interval: 'weekly' },
+    { title: 'Fertilizar cítricos con abono', category: 'limpieza', points: 6, interval: 'monthly' },
+    { title: 'Fertilizar plantas con abono', category: 'limpieza', points: 28, interval: 'monthly' },
+    { title: 'Regar el potus', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Regar hierba gatera', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Regar la lengua de suegra', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Regar la planta del dinero', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Regar las suculentas', category: 'limpieza', points: 6, interval: 'weekly' },
+
+    { title: 'Cortar las uñas', category: 'gatos', points: 11, interval: 'monthly' },
+    { title: 'Dar lata a los michis', category: 'gatos', points: 11, interval: 'weekly' },
+    { title: 'Desparasitación Kai', category: 'gatos', points: 11, interval: 'monthly' },
+    { title: 'Desparasitación Oshi', category: 'gatos', points: 11, interval: 'monthly' },
+    { title: 'Lavar areneros', category: 'gatos', points: 22, interval: 'weekly' },
+    { title: 'Lavar camas', category: 'gatos', points: 33, interval: 'monthly' },
+    { title: 'Limpiar areneros', category: 'gatos', points: 6, interval: 'daily' },
+    { title: 'Limpiar comedero', category: 'gatos', points: 11, interval: 'weekly' },
+    { title: 'Limpiar esterilla del agua', category: 'gatos', points: 6, interval: 'weekly' },
+    { title: 'Limpiar rascadores', category: 'gatos', points: 22, interval: 'monthly' },
+    { title: 'Limpiar sábanas y toallas de los michis', category: 'gatos', points: 22, interval: 'weekly' },
+
+    { title: 'Cambiar las sábanas', category: 'ropa', points: 22, interval: 'weekly' },
+    { title: 'Hacer la cama', category: 'limpieza', points: 6, interval: 'daily' },
+    { title: 'Limpiar colchón', category: 'limpieza', points: 33, interval: 'monthly' },
+    { title: 'Ordenar habitación', category: 'limpieza', points: 11, interval: 'weekly' }
+  ];
+  basicCategoryFilters: Array<{ category: BasicTaskCategory; icon: string; label: string }> = [
+    { category: 'gatos', icon: 'pets', label: 'Gatos' },
+    { category: 'cocina', icon: 'restaurant', label: 'Cocina' },
+    { category: 'limpieza', icon: 'cleaning_services', label: 'Limpieza' },
+    { category: 'basura', icon: 'delete', label: 'Basura' },
+    { category: 'ropa', icon: 'checkroom', label: 'Ropa' }
+  ];
+  selectedBasicCategories = new Set<BasicTaskCategory>(['gatos', 'cocina', 'limpieza', 'basura', 'ropa']);
+  selectedFilterCategories = new Set<BasicTaskCategory>(['gatos', 'cocina', 'limpieza', 'basura', 'ropa']);
 
   constructor(
     private taskService: TaskService,
@@ -108,7 +192,8 @@ export class TasksComponent implements OnInit, OnDestroy {
     private householdService: HouseholdService,
     private fb: FormBuilder,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private notificationService: NotificationService
   ) {
     this.initializeForms();
   }
@@ -122,6 +207,7 @@ export class TasksComponent implements OnInit, OnDestroy {
     // Subscribe to active household
     this.householdService.activeHousehold$
       .pipe(takeUntil(this.destroy$))
+      .pipe(distinctUntilChanged((prev, curr) => (prev?._id || '') === (curr?._id || '')))
       .subscribe(household => {
         this.activeHousehold = household;
         if (household) {
@@ -144,21 +230,17 @@ export class TasksComponent implements OnInit, OnDestroy {
 
   private initializeForms(): void {
     this.filterForm = this.fb.group({
-      search: [''],
-      category: [''],
-      room: [''], // Keep for backward compatibility
-      emoji: [''],
-      assignedTo: [''],
-      status: ['all'],
-      intervalType: ['']
+      search: ['']
     });
 
     this.taskForm = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(2)]],
+      description: [''],
       category: ['limpieza', Validators.required],
+      emoji: [''],
       points: [10, [Validators.required, Validators.min(1), Validators.max(100)]],
       interval: ['weekly', Validators.required],
-      assignedTo: ['', Validators.required],
+      assignedTo: [''],
       startingDate: [new Date(), Validators.required]
     });
   }
@@ -182,14 +264,17 @@ export class TasksComponent implements OnInit, OnDestroy {
     forkJoin({
       tasks: this.taskService.getTasks(householdId),
       rooms: this.taskService.getRooms(householdId),
-      emojis: this.taskService.getEmojis(householdId)
+      emojis: this.taskService.getEmojis(householdId),
+      settings: this.taskService.getHouseholdSettings(householdId)
     }).pipe(
       takeUntil(this.destroy$)
     ).subscribe({
       next: (data) => {
-        this.tasks = data.tasks.success ? data.tasks.data : [];
+        const rawTasks = data.tasks.success ? data.tasks.data : [];
+        this.tasks = (rawTasks || []).map(task => this.normalizeTaskForUi(task as any));
         this.rooms = data.rooms;
         this.emojis = data.emojis;
+        this.requireManualApproval = !!data.settings?.data?.settings?.requireApproval;
 
         // Load household members
         if (this.activeHousehold && this.activeHousehold.members && this.activeHousehold.members.length > 0) {
@@ -222,6 +307,50 @@ export class TasksComponent implements OnInit, OnDestroy {
         console.error('Error loading tasks:', error);
       }
     });
+  }
+
+  private normalizeTaskForUi(task: any): Task {
+    const normalized: any = { ...(task || {}) };
+    const assigned = normalized.assignedTo;
+    if (assigned && typeof assigned === 'string') {
+      normalized.assignedTo = { _id: assigned, username: '', name: '', email: '' };
+    }
+
+    const status = (normalized.status || '').toString().toLowerCase();
+    if (status === 'completed') normalized.completed = true;
+    if (status === 'pending') normalized.completed = false;
+
+    if (!normalized.category && !normalized.room) {
+      const inferred = this.inferCategoryFromTask(normalized);
+      normalized.category = inferred;
+      normalized.room = inferred;
+    }
+
+    if (!normalized.emoji) {
+      normalized.emoji = this.getCategoryEmoji(normalized.category || normalized.room);
+    }
+
+    if (!normalized.intervalType) {
+      normalized.intervalType = this.getIntervalTypeFromTask(normalized);
+    }
+
+    return normalized as Task;
+  }
+
+  private inferCategoryFromTask(task: any): BasicTaskCategory {
+    const text = `${task?.title || ''} ${task?.description || ''}`.toLowerCase();
+    if (text.includes('gato') || text.includes('arenero')) return 'gatos';
+    if (text.includes('lavadora') || text.includes('ropa') || text.includes('sában')) return 'ropa';
+    if (text.includes('basura') || text.includes('reciclaje')) return 'basura';
+    if (text.includes('cocina') || text.includes('desayuno') || text.includes('compra') || text.includes('nevera') || text.includes('despensa')) return 'cocina';
+    return 'limpieza';
+  }
+
+  private getIntervalTypeFromTask(task: any): 'daily' | 'weekly' | 'monthly' {
+    const recurrence = (task?.recurrenceRule || '').toString().toUpperCase();
+    if (recurrence.includes('FREQ=DAILY')) return 'daily';
+    if (recurrence.includes('FREQ=MONTHLY')) return 'monthly';
+    return 'weekly';
   }
 
   private normalizeMembers(members: any[], currentUser: any): any[] {
@@ -259,51 +388,37 @@ export class TasksComponent implements OnInit, OnDestroy {
       });
     }
 
-    // Category filter
-    if (filters.category) {
-      filtered = filtered.filter(task => task.category === filters.category || task.room === filters.category);
-    }
-
-    // Room filter (backward compatibility)
-    if (filters.room) {
-      filtered = filtered.filter(task => task.room === filters.room || task.category === filters.room);
-    }
-
-    // Emoji filter
-    if (filters.emoji) {
-      filtered = filtered.filter(task => task.emoji === filters.emoji);
-    }
-
-    // Assigned to filter
-    if (filters.assignedTo) {
-      filtered = filtered.filter(task => task.assignedTo?._id === filters.assignedTo);
-    }
-
-    // Status filter
-    if (filters.status !== 'all') {
+    if (this.selectedFilterCategories.size > 0) {
       filtered = filtered.filter(task => {
-        switch (filters.status) {
-          case 'pending':
-            return !task.completed && !this.isTaskOverdue(task);
-          case 'completed':
-            return task.completed;
-          case 'overdue':
-            return !task.completed && this.isTaskOverdue(task);
-          default:
-            return true;
-        }
+        const category = (task.category || task.room || this.inferCategoryFromTask(task)) as BasicTaskCategory;
+        return this.selectedFilterCategories.has(category);
       });
-    }
-
-    // Interval type filter
-    if (filters.intervalType) {
-      filtered = filtered.filter(task => task.intervalType === filters.intervalType);
     }
 
     // Apply sorting
     filtered = this.sortTasks(filtered);
 
     this.filteredTasks = filtered;
+  }
+
+  private isTaskMarkedCompleted(task: Task): boolean {
+    const status = ((task as any)?.status || '').toString().toLowerCase();
+    if (status === 'completed') return true;
+    if (status === 'pending') return false;
+    return !!task.completed;
+  }
+
+  toggleTaskCategoryFilter(category: BasicTaskCategory): void {
+    if (this.selectedFilterCategories.has(category)) {
+      this.selectedFilterCategories.delete(category);
+    } else {
+      this.selectedFilterCategories.add(category);
+    }
+    this.applyFilters();
+  }
+
+  isTaskCategoryFilterSelected(category: BasicTaskCategory): boolean {
+    return this.selectedFilterCategories.has(category);
   }
 
   private sortTasks(tasks: Task[]): Task[] {
@@ -335,8 +450,8 @@ export class TasksComponent implements OnInit, OnDestroy {
 
   private calculateStats(): void {
     const total = this.tasks.length;
-    const completed = this.tasks.filter(task => task.completed).length;
-    const overdue = this.tasks.filter(task => !task.completed && this.isTaskOverdue(task)).length;
+    const completed = this.tasks.filter(task => this.isTaskMarkedCompleted(task)).length;
+    const overdue = this.tasks.filter(task => !this.isTaskMarkedCompleted(task) && this.isTaskOverdue(task)).length;
     const pending = total - completed - overdue;
     const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
 
@@ -350,25 +465,131 @@ export class TasksComponent implements OnInit, OnDestroy {
   }
 
   // Task operations
+  private inferPriority(points: number): 'low' | 'medium' | 'high' {
+    if (points >= 20) return 'high';
+    if (points >= 10) return 'medium';
+    return 'low';
+  }
+
+  private intervalToRecurrenceRule(interval: 'daily' | 'weekly' | 'monthly' | 'one-time' | string): string | undefined {
+    if (interval === 'daily') return 'FREQ=DAILY';
+    if (interval === 'weekly') return 'FREQ=WEEKLY';
+    if (interval === 'monthly') return 'FREQ=MONTHLY';
+    return undefined;
+  }
+
+  private resolveTaskStatus(task: Task): 'pending' | 'completed' {
+    const explicitStatus = ((task as any)?.status || '').toString().toLowerCase();
+    if (explicitStatus === 'completed') return 'completed';
+    if (explicitStatus === 'pending') return 'pending';
+    return task.completed ? 'completed' : 'pending';
+  }
+
+  toggleBasicCategory(category: BasicTaskCategory): void {
+    if (this.selectedBasicCategories.has(category)) {
+      this.selectedBasicCategories.delete(category);
+      return;
+    }
+    this.selectedBasicCategories.add(category);
+  }
+
+  isBasicCategorySelected(category: BasicTaskCategory): boolean {
+    return this.selectedBasicCategories.has(category);
+  }
+
+  toggleAllBasicCategories(): void {
+    const allCategories = this.basicCategoryFilters.map(item => item.category);
+    if (this.selectedBasicCategories.size === allCategories.length) {
+      this.selectedBasicCategories = new Set<BasicTaskCategory>();
+      return;
+    }
+    this.selectedBasicCategories = new Set<BasicTaskCategory>(allCategories);
+  }
+
+  hasSelectedBasicCategories(): boolean {
+    return this.selectedBasicCategories.size > 0;
+  }
+
+  createBasicTasks(): void {
+    const householdId = this.activeHousehold?._id;
+    if (!householdId) {
+      this.snackBar.open('No se encontró hogar. Únete a un hogar primero.', 'Cerrar', { duration: 4000 });
+      return;
+    }
+
+    const existingTitles = new Set(
+      this.tasks.map(task => this.getTaskName(task).toLowerCase().trim()).filter(Boolean)
+    );
+    const selectedCategories = Array.from(this.selectedBasicCategories);
+    if (selectedCategories.length === 0) {
+      this.snackBar.open('Selecciona al menos una categoría', 'Cerrar', { duration: 3000 });
+      return;
+    }
+    const templatesToCreate = this.basicTaskTemplates.filter(
+      t => selectedCategories.includes(t.category) && !existingTitles.has(t.title.toLowerCase())
+    );
+
+    if (templatesToCreate.length === 0) {
+      this.snackBar.open('Las tareas básicas ya están creadas', 'Cerrar', { duration: 3000 });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    this.creatingBasicTasks = true;
+
+    const requests = templatesToCreate.map(template => {
+      const taskData: CreateTaskData = {
+        title: template.title,
+        description: `Tarea básica: ${template.title}`,
+        points: template.points,
+        assignedTo: undefined,
+        dueDate: nowIso,
+        priority: this.inferPriority(template.points),
+        tags: ['hogar', template.category, 'basica'],
+        recurrenceRule: this.intervalToRecurrenceRule(template.interval),
+        emoji: this.getCategoryEmoji(template.category),
+        category: template.category,
+        room: template.category
+      };
+      return this.taskService.createTask(householdId, taskData);
+    });
+
+    forkJoin(requests).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (responses) => {
+        const createdTasks = responses
+          .filter(response => response?.success && response?.data)
+          .map(response => response.data);
+        this.tasks = [...this.tasks, ...createdTasks];
+        this.applyFilters();
+        this.calculateStats();
+        this.creatingBasicTasks = false;
+        this.snackBar.open(`Se crearon ${createdTasks.length} tareas básicas`, 'Cerrar', { duration: 3500 });
+      },
+      error: () => {
+        this.creatingBasicTasks = false;
+        this.snackBar.open('No se pudieron crear las tareas básicas', 'Cerrar', { duration: 3500 });
+      }
+    });
+  }
+
   createTask(): void {
     const householdId = this.activeHousehold?._id;
 
     if (this.taskForm.valid && householdId) {
       const formValue = this.taskForm.value;
+      const recurrenceRule = this.intervalToRecurrenceRule(formValue.interval);
       const taskData: CreateTaskData = {
         title: formValue.name, // Map 'name' to 'title'
-        description: `Category: ${formValue.category}`, // Use category as description
-        emoji: this.getCategoryEmoji(formValue.category),
-        category: formValue.category, // Use new category field
-        room: formValue.category, // Keep for backward compatibility
+        description: formValue.description || `Tarea de ${formValue.category}`,
         points: formValue.points,
-        assignedTo: formValue.assignedTo,
-        automation: {
-          enabled: true,
-          interval: formValue.interval,
-          intervalValue: 1 // Default to 1 for simplified interval
-        },
-        scheduledDate: formValue.startingDate ? new Date(formValue.startingDate).toISOString() : undefined
+        assignedTo: formValue.assignedTo || undefined,
+        dueDate: formValue.startingDate ? new Date(formValue.startingDate).toISOString() : undefined,
+        priority: this.inferPriority(formValue.points),
+        tags: ['hogar', formValue.category].filter(Boolean),
+        recurrenceRule,
+        emoji: this.getCategoryEmoji(formValue.category),
+        category: formValue.category,
+        room: formValue.category
       };
 
       this.taskService.createTask(householdId, taskData)
@@ -401,6 +622,7 @@ export class TasksComponent implements OnInit, OnDestroy {
     this.editingTask = task;
     this.taskForm.patchValue({
       name: (task.title || task.name || ''), // Handle both 'title' and 'name' fields
+      description: task.description || '',
       category: task.category || task.room || 'limpieza', // Use category or room as fallback
       points: task.points,
       interval: task.automation?.intervalType || task.intervalType || 'weekly',
@@ -415,20 +637,17 @@ export class TasksComponent implements OnInit, OnDestroy {
 
     if (this.taskForm.valid && this.editingTask && householdId) {
       const formValue = this.taskForm.value;
+      const recurrenceRule = this.intervalToRecurrenceRule(formValue.interval);
       const updateData: UpdateTaskData = {
-        title: formValue.name, // Map 'name' to 'title'
-        description: `Category: ${formValue.category}`, // Use category as description
-        emoji: this.getCategoryEmoji(formValue.category),
-        category: formValue.category, // Use new category field
-        room: formValue.category, // Keep for backward compatibility
+        title: formValue.name,
+        description: formValue.description || `Tarea de ${formValue.category}`,
         points: formValue.points,
-        assignedTo: formValue.assignedTo,
-        automation: {
-          enabled: true,
-          interval: formValue.interval,
-          intervalValue: 1 // Default to 1 for simplified interval
-        },
-        scheduledDate: formValue.startingDate ? new Date(formValue.startingDate).toISOString() : undefined
+        assignedTo: formValue.assignedTo || undefined,
+        dueDate: formValue.startingDate ? new Date(formValue.startingDate).toISOString() : undefined,
+        priority: this.inferPriority(formValue.points),
+        tags: ['hogar', formValue.category].filter(Boolean),
+        recurrenceRule,
+        status: this.resolveTaskStatus(this.editingTask)
       };
 
       this.taskService.updateTask(householdId, this.editingTask._id!, updateData)
@@ -482,7 +701,7 @@ export class TasksComponent implements OnInit, OnDestroy {
       this.snackBar.open('Esta tarea no puede completarse esta semana', 'Cerrar', { duration: 3000 });
       return;
     }
-    if (task.completed || task.ui?.processing) {
+    if (this.isTaskMarkedCompleted(task) || task.ui?.processing) {
       this.snackBar.open('Esta tarea ya está completada o en proceso', 'Cerrar', { duration: 3000 });
       return;
     }
@@ -507,6 +726,40 @@ export class TasksComponent implements OnInit, OnDestroy {
     }
 
     if (this.taskService.canCompleteTask(task) && householdId) {
+      if (this.requireManualApproval) {
+        if (task._id) {
+          this.pendingCompletionTaskIds.add(task._id);
+        }
+        this.completionService.completeTask(householdId, {
+          taskId: task._id!,
+          notes: '',
+          requiresApproval: true
+        }).pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: () => {
+              this.snackBar.open('Tarea enviada para aprobación del hogar', 'Cerrar', { duration: 3000 });
+              this.notificationService.addNotification(
+                'task',
+                'Tarea enviada a validación',
+                `"${task.title}" está pendiente de aprobación`
+              );
+              this.refresh();
+            },
+            error: (error) => {
+              if (task._id) {
+                this.pendingCompletionTaskIds.delete(task._id);
+              }
+              const msg = (error && (error.message || '')) || '';
+              if (msg.includes('ya completada') || msg.toLowerCase().includes('completada')) {
+                this.snackBar.open('Tarea ya completada hoy', 'Cerrar', { duration: 3000 });
+              } else {
+                this.snackBar.open('No se pudo enviar la tarea para aprobación', 'Cerrar', { duration: 3000 });
+              }
+            }
+          });
+        return;
+      }
+
       const prevCompleted = task.completed;
       const prevCompletedAt = task.completedAt;
       task.ui = { ...(task.ui || {}), processing: true };
@@ -529,6 +782,11 @@ export class TasksComponent implements OnInit, OnDestroy {
             this.applyFilters();
             this.calculateStats();
             const ref = this.snackBar.open(`¡Tarea "${(task.title || task.name || '')}" completada! +${task.points} puntos`, 'Deshacer', { duration: 5000 });
+            this.notificationService.addNotification(
+              'task',
+              'Tarea completada',
+              `Completaste "${task.title}" y sumaste ${task.points} puntos`
+            );
             ref.onAction().pipe(takeUntil(this.destroy$)).subscribe(() => {
               const store = JSON.parse(localStorage.getItem('recentCompletions') || '[]');
               const entry = store.find((e: any) => e.taskId === task._id);
@@ -591,7 +849,7 @@ export class TasksComponent implements OnInit, OnDestroy {
       points: 10,
       interval: 'weekly',
       startingDate: new Date(),
-      assignedTo: this.currentUser?._id || ''
+      assignedTo: ''
     });
   }
 
@@ -622,14 +880,10 @@ export class TasksComponent implements OnInit, OnDestroy {
 
   clearFilters(): void {
     this.filterForm.reset({
-      search: '',
-      category: '',
-      room: '',
-      emoji: '',
-      assignedTo: '',
-      status: 'all',
-      intervalType: ''
+      search: ''
     });
+    this.selectedFilterCategories = new Set<BasicTaskCategory>(['gatos', 'cocina', 'limpieza', 'basura', 'ropa']);
+    this.applyFilters();
   }
 
   refresh(): void {
@@ -641,17 +895,19 @@ export class TasksComponent implements OnInit, OnDestroy {
   // Utility methods
   isTaskOverdue(task: Task): boolean {
     if (!task.dueDate) return false;
-    return new Date(task.dueDate) < new Date() && !task.completed;
+    return new Date(task.dueDate) < new Date() && !this.isTaskMarkedCompleted(task);
   }
 
   getTaskStatusClass(task: Task): string {
-    if (task.completed) return 'completed';
+    if (task._id && this.pendingCompletionTaskIds.has(task._id)) return 'pending';
+    if (this.isTaskMarkedCompleted(task)) return 'completed';
     if (this.isTaskOverdue(task)) return 'overdue';
     return 'pending';
   }
 
   getTaskStatusText(task: Task): string {
-    if (task.completed) return 'Completado';
+    if (task._id && this.pendingCompletionTaskIds.has(task._id)) return 'Pendiente de aprobación';
+    if (this.isTaskMarkedCompleted(task)) return 'Completado';
     if (this.isTaskOverdue(task)) return 'Vencido';
     return 'Pendiente';
   }

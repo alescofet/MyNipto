@@ -7,6 +7,7 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dial
 import { HouseholdService } from '../../services/household.service';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { NotificationService } from '../../services/notification.service';
 import { Router } from '@angular/router';
 import { TaskService } from '../../services/task.service';
 
@@ -73,6 +74,14 @@ export class SettingsComponent implements OnInit {
     { value: 'auto', label: 'Automático (Sistema)' }
   ];
 
+  avatarOptions = [
+    { label: 'Avatar Azul', value: 'https://api.dicebear.com/9.x/thumbs/svg?seed=blue' },
+    { label: 'Avatar Verde', value: 'https://api.dicebear.com/9.x/thumbs/svg?seed=green' },
+    { label: 'Avatar Morado', value: 'https://api.dicebear.com/9.x/thumbs/svg?seed=purple' },
+    { label: 'Avatar Naranja', value: 'https://api.dicebear.com/9.x/thumbs/svg?seed=orange' },
+    { label: 'Avatar Rosa', value: 'https://api.dicebear.com/9.x/thumbs/svg?seed=pink' }
+  ];
+
   selectTheme(themeValue: string): void {
     this.profileForm.get('theme')?.setValue(themeValue);
     // Apply theme immediately for preview
@@ -133,11 +142,13 @@ export class SettingsComponent implements OnInit {
     private fb: FormBuilder,
     private snackBar: MatSnackBar,
     private dialog: MatDialog,
-    private householdService: HouseholdService
+    private householdService: HouseholdService,
+    private notificationService: NotificationService
   ) {
     this.profileForm = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(2)]],
       email: ['', [Validators.required, Validators.email]],
+      avatar: [''],
       notifications: [true],
       emailReminders: [true],
       theme: ['auto'],
@@ -225,9 +236,15 @@ export class SettingsComponent implements OnInit {
 
   private populateForms(): void {
     if (this.userProfile) {
+      this.notificationService.setPreferences({
+        taskCompletions: this.userProfile.preferences?.notifications ?? true,
+        rewards: this.userProfile.preferences?.notifications ?? true,
+        weeklySummary: this.userProfile.preferences?.emailReminders ?? true
+      });
       this.profileForm.patchValue({
         name: this.userProfile.name,
         email: this.userProfile.email,
+        avatar: (this.userProfile as any).avatar || '',
         notifications: this.userProfile.preferences?.notifications ?? true,
         emailReminders: this.userProfile.preferences?.emailReminders ?? true,
         theme: this.userProfile.preferences?.theme ?? 'auto',
@@ -282,6 +299,7 @@ export class SettingsComponent implements OnInit {
     const updateData = {
       name: formData.name,
       email: formData.email,
+      avatar: formData.avatar || '',
       preferences: {
         notifications: formData.notifications,
         emailReminders: formData.emailReminders,
@@ -294,6 +312,14 @@ export class SettingsComponent implements OnInit {
     this.authService.updateProfile(updateData).subscribe({
       next: (response: any) => {
         this.userProfile = response.user;
+        this.notificationService.setPreferences({
+          taskCompletions: formData.notifications,
+          rewards: formData.notifications,
+          weeklySummary: formData.emailReminders
+        });
+        if (formData.notifications) {
+          this.notificationService.requestBrowserPermission();
+        }
         this.snackBar.open('Perfil actualizado exitosamente', 'Cerrar', { duration: 3000 });
         this.loading = false;
       },

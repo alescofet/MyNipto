@@ -50,4 +50,34 @@
       </div>
     </ng-template>
   </div>
+
+  <div class="approvals-section" *ngIf="!loading && !error">
+    <h2>Aprobaciones pendientes ({{ pendingApprovals.length }})</h2>
+
+    <div class="approvals-list" *ngIf="pendingApprovals.length > 0; else noApprovals">
+      <div class="approval-card" *ngFor="let approval of pendingApprovals">
+        <div class="approval-main">
+          <div class="approval-task">{{ approval.taskName }}</div>
+          <div class="approval-meta">
+            Completada por {{ approval.completedByName }} · {{ approval.completedAt | date:'short' }}
+          </div>
+        </div>
+
+        <div class="approval-actions" *ngIf="canReviewApproval(approval)">
+          <button mat-stroked-button color="primary" (click)="approveCompletion(approval)">
+            Aprobar
+          </button>
+          <button mat-stroked-button color="warn" (click)="rejectCompletion(approval)">
+            Rechazar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <ng-template #noApprovals>
+      <div class="empty-state">
+        No hay completados pendientes de validación.
+      </div>
+    </ng-template>
+  </div>
 </div>

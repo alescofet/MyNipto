@@ -1,5 +1,8 @@
 .rewards-container { padding: 16px; }
+.reward-actions { margin: 10px 0 14px; }
+.agreements { margin: 8px 0 16px; }
+.agreements h3 { margin: 0 0 8px; }
+.agreement-items { display: flex; flex-wrap: wrap; gap: 8px; }
 .rewards-table { width: 100%; border-collapse: collapse; }
 .rewards-table th, .rewards-table td { padding: 8px; border-bottom: 1px solid #e0e0e0; }
 .error { color: #dc2626; }
-
