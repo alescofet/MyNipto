@@ -4,16 +4,16 @@
   "description": "MyNipto - Household Task Tracking Application",
   "main": "index.js",
   "scripts": {
-    "frontend": "cd frontend && ng serve",
-    "build:frontend": "cd frontend && ng build",
+    "frontend": "npx kill-port 4200 && npm --prefix frontend run start",
+    "build:frontend": "npm --prefix frontend run build",
     "install:all": "npm install && cd frontend && npm install && cd ../mobile && npm install",
     "build:mobile": "node build-mobile.js",
-    "mobile:prepare": "cd mobile && cordova prepare",
-    "mobile:build": "npm run build:mobile && cd mobile && cordova build",
-    "mobile:android": "npm run build:mobile && cd mobile && cordova run android",
-    "mobile:ios": "npm run build:mobile && cd mobile && cordova run ios",
-    "mobile:emulate:android": "npm run build:mobile && cd mobile && cordova emulate android",
-    "mobile:emulate:ios": "npm run build:mobile && cd mobile && cordova emulate ios",
+    "mobile:sync": "npm run build:mobile && cd mobile && npm run sync",
+    "mobile:build": "npm run mobile:sync",
+    "mobile:android": "npm run build:mobile && cd mobile && npm run run:android",
+    "mobile:ios": "npm run build:mobile && cd mobile && npm run run:ios",
+    "mobile:open:android": "cd mobile && npm run open:android",
+    "mobile:open:ios": "cd mobile && npm run open:ios",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [
@@ -21,7 +21,7 @@
     "tasks",
     "tracking",
     "angular",
-    "cordova"
+    "capacitor"
   ],
   "author": "",
   "license": "ISC",

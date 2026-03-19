@@ -1,0 +1,8 @@
+{
+  "appId": "com.mynipto.app",
+  "appName": "MyNipto",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -12,24 +12,24 @@ try {
   process.chdir(path.join(__dirname, 'frontend'));
   execSync('npm run build', { stdio: 'inherit' });
   
-  // Step 2: Copy built files to Cordova www directory
-  console.log('📱 Copying files to Cordova www directory...');
+  // Step 2: Copy built files to Capacitor www directory
+  console.log('📱 Copying files to Capacitor www directory...');
   const sourceDir = path.join(__dirname, 'frontend', 'dist', 'mynipto-frontend');
   const targetDir = path.join(__dirname, 'mobile', 'www');
   
-  // Clear existing www directory (except cordova.js)
+  // Clear existing www directory
   if (fs.existsSync(targetDir)) {
     const files = fs.readdirSync(targetDir);
     files.forEach(file => {
-      if (file !== 'cordova.js' && file !== 'cordova_plugins.js' && file !== 'plugins') {
-        const filePath = path.join(targetDir, file);
-        if (fs.statSync(filePath).isDirectory()) {
-          fs.rmSync(filePath, { recursive: true, force: true });
-        } else {
-          fs.unlinkSync(filePath);
-        }
+      const filePath = path.join(targetDir, file);
+      if (fs.statSync(filePath).isDirectory()) {
+        fs.rmSync(filePath, { recursive: true, force: true });
+      } else {
+        fs.unlinkSync(filePath);
       }
     });
+  } else {
+    fs.mkdirSync(targetDir, { recursive: true });
   }
   
   // Copy new files
@@ -63,20 +63,12 @@ try {
       throw new Error(`Source directory not found: ${sourceDir}`);
   }
   
-  // Step 3: Update index.html for Cordova
-  console.log('🔧 Updating index.html for Cordova...');
+  // Step 3: Update index.html for mobile runtime
+  console.log('🔧 Updating index.html for Capacitor...');
   const indexPath = path.join(targetDir, 'index.html');
   let indexContent = fs.readFileSync(indexPath, 'utf8');
-  
-  // Add Cordova script if not present
-  if (!indexContent.includes('cordova.js')) {
-    indexContent = indexContent.replace(
-      '</head>',
-      '  <script src="cordova.js"></script>\n</head>'
-    );
-  }
-  
-  // Update base href for Cordova
+
+  // Update base href for mobile app runtime
   indexContent = indexContent.replace(
     '<base href="/">',
     '<base href="./">'
@@ -86,8 +78,8 @@ try {
   
   console.log('✅ Mobile build completed successfully!');
   console.log('📱 You can now run:');
-  console.log('   cd mobile && cordova run android');
-  console.log('   cd mobile && cordova run ios');
+  console.log('   cd mobile && npm run run:android');
+  console.log('   cd mobile && npm run run:ios');
   
 } catch (error) {
   console.error('❌ Build failed:', error.message);

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MyNipto</string>
+    <string name="title_activity_main">MyNipto</string>
+    <string name="package_name">com.mynipto.app</string>
+    <string name="custom_url_scheme">com.mynipto.app</string>
+</resources>

@@ -5,7 +5,7 @@ MyNipto es una aplicación completa para el seguimiento de tareas domésticas co
 ## Tecnologías Utilizadas
 
 - **Frontend**: Angular 16 + SCSS
-- **Aplicación Móvil**: Cordova
+- **Aplicación Móvil**: Capacitor
 - **API**: Servicio externo en `https://soft-spawn-back-latest.onrender.com/api/mynipto`
 - **Autenticación**: Supabase
 
@@ -14,7 +14,7 @@ MyNipto es una aplicación completa para el seguimiento de tareas domésticas co
 ```
 MyNipto/
 ├── frontend/          # Aplicación Angular
-├── mobile/            # Aplicación Cordova
+├── mobile/            # Proyecto Capacitor
 ├── .trae/            # Documentación técnica
 └── README.md
 ```
@@ -25,7 +25,7 @@ MyNipto/
 
 - Node.js v20.11.1 o superior
 - Angular CLI
-- Cordova CLI
+- Capacitor CLI
 
 ### Frontend
 
@@ -51,15 +51,14 @@ MyNipto/
    cd mobile
    ```
 
-2. Agregar plataformas:
+2. Sincronizar plataforma:
    ```bash
-   cordova platform add android
-   cordova platform add ios
+   npm run sync
    ```
 
 3. Compilar y ejecutar:
    ```bash
-   cordova run android
+   npm run run:android
    ```
 
 ## Funcionalidades Principales

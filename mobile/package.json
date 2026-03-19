@@ -5,21 +5,20 @@
   "description": "Household task tracking and management mobile application",
   "main": "index.js",
   "scripts": {
-    "build": "cordova build",
-    "build:android": "cordova build android",
-    "build:ios": "cordova build ios",
-    "run:android": "cordova run android",
-    "run:ios": "cordova run ios",
-    "emulate:android": "cordova emulate android",
-    "emulate:ios": "cordova emulate ios",
-    "prepare": "cordova prepare",
-    "clean": "cordova clean",
-    "copy-frontend": "cp -r ../frontend/dist/frontend/* www/",
+    "sync": "npx cap sync",
+    "sync:android": "npx cap sync android",
+    "sync:ios": "npx cap sync ios",
+    "copy-frontend": "cp -r ../frontend/dist/mynipto-frontend/* www/",
     "build-and-copy": "cd ../frontend && npm run build && cd ../mobile && npm run copy-frontend",
+    "build": "npm run build-and-copy && npm run sync",
+    "run:android": "npx cap run android",
+    "run:ios": "npx cap run ios",
+    "open:android": "npx cap open android",
+    "open:ios": "npx cap open ios",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [
-    "ecosystem:cordova",
+    "ecosystem:capacitor",
     "mobile",
     "household",
     "tasks",
@@ -29,28 +28,9 @@
   "author": "MyNipto Team",
   "license": "MIT",
   "devDependencies": {
-    "cordova": "^12.0.0",
-    "cordova-android": "^12.0.0",
-    "cordova-browser": "^7.0.0",
-    "cordova-ios": "^7.0.0"
-  },
-  "cordova": {
-    "platforms": [
-      "android",
-      "ios",
-      "browser"
-    ],
-    "plugins": {
-      "cordova-plugin-whitelist": {},
-      "cordova-plugin-statusbar": {},
-      "cordova-plugin-device": {},
-      "cordova-plugin-splashscreen": {},
-      "cordova-plugin-ionic-webview": {},
-      "cordova-plugin-ionic-keyboard": {},
-      "cordova-plugin-network-information": {},
-      "cordova-plugin-file": {},
-      "cordova-plugin-camera": {},
-      "cordova-plugin-local-notification": {}
-    }
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/ios": "^7.4.3"
   }
 }
