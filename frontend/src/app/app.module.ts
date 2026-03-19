@@ -20,6 +20,7 @@ import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { GuestGuard } from './guards/guest.guard';
 import { HistoryComponent } from './components/history/history.component';
 import { HouseholdService } from './services/household.service';
+import { HouseholdSettingsComponent } from './components/household-settings/household-settings.component';
 import { HouseholdsComponent } from './components/households/households.component';
 import { LeaderboardComponent } from './components/leaderboard/leaderboard.component';
 import { LoginComponent } from './components/login/login.component';
@@ -77,7 +78,8 @@ import { TasksComponent } from './components/tasks/tasks.component';
     RewardsComponent,
     LeaderboardComponent,
     CallbackComponent,
-    HouseholdsComponent
+    HouseholdsComponent,
+    HouseholdSettingsComponent
   ],
   imports: [
     BrowserModule,

@@ -88,13 +88,13 @@ export class HouseholdsComponent implements OnInit {
   }
 
   selectHousehold(householdId: string): void {
-    // Navigate to the dashboard/tasks for this household
+    // Navigate to household-specific settings/configuration
     this.router.navigate(['/app/households', householdId]);
   }
 
   openHouseholdSettings(householdId: string, event: Event): void {
     event.stopPropagation();
-    this.router.navigate(['/app/households', householdId, 'settings']);
+    this.router.navigate(['/app/households', householdId]);
   }
 
   copyHouseholdInviteCode(inviteCode: string, event: Event): void {

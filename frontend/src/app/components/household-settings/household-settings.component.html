@@ -1,0 +1,53 @@
+<div class="household-settings-container">
+  <div class="header">
+    <button mat-stroked-button color="primary" (click)="goBack()">
+      <mat-icon>arrow_back</mat-icon>
+      Volver
+    </button>
+    <div class="title">
+      <h1>{{ householdName || 'Configuración del Hogar' }}</h1>
+      <p *ngIf="householdDescription">{{ householdDescription }}</p>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="loading">
+    <mat-spinner diameter="44"></mat-spinner>
+  </div>
+
+  <div *ngIf="error && !loading" class="error">
+    {{ error }}
+  </div>
+
+  <div class="members-section" *ngIf="!loading && !error">
+    <h2>Miembros ({{ members.length }})</h2>
+
+    <div class="members-list" *ngIf="members.length > 0; else noMembers">
+      <div class="member-card" *ngFor="let member of members">
+        <div class="member-main">
+          <div class="member-name">{{ member.name }}</div>
+          <div class="member-email" *ngIf="member.email">{{ member.email }}</div>
+        </div>
+
+        <div class="member-role" [ngClass]="member.role">
+          {{ member.role }}
+        </div>
+
+        <button
+          mat-icon-button
+          color="warn"
+          *ngIf="canRemove(member)"
+          (click)="removeMember(member)"
+          matTooltip="Eliminar usuario del hogar"
+        >
+          <mat-icon>person_remove</mat-icon>
+        </button>
+      </div>
+    </div>
+
+    <ng-template #noMembers>
+      <div class="empty-state">
+        No hay miembros en este hogar.
+      </div>
+    </ng-template>
+  </div>
+</div>

@@ -9,6 +9,7 @@ import { CallbackComponent } from './components/callback/callback.component';
 import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { GuestGuard } from './guards/guest.guard';
 import { HistoryComponent } from './components/history/history.component';
+import { HouseholdSettingsComponent } from './components/household-settings/household-settings.component';
 import { HouseholdsComponent } from './components/households/households.component';
 import { LeaderboardComponent } from './components/leaderboard/leaderboard.component';
 import { LoginComponent } from './components/login/login.component';
@@ -49,8 +50,8 @@ const routes: Routes = [
     children: [
       { path: '', component: DashboardComponent }, // Dashboard principal
       { path: 'households', component: HouseholdsComponent }, // Selector de hogares
-      { path: 'households/:id', component: TasksComponent }, // Detalle del hogar (Tasks list for now)
-      { path: 'households/:id/settings', component: SettingsComponent, canActivate: [AdminGuard] }, // Configuración de hogar
+      { path: 'households/:id', component: HouseholdSettingsComponent }, // Configuración de hogar concreto
+      { path: 'households/:id/settings', component: HouseholdSettingsComponent, canActivate: [AdminGuard] }, // Alias de configuración
 
       { path: 'tasks', component: TasksComponent }, // Lista de tareas (active household)
       { path: 'tasks/:id', component: TasksComponent }, // Task detail (reusing component for now or add logic)
