@@ -35,6 +35,31 @@ export interface CompleteTaskData {
   taskId: string;
   notes?: string;
   requiresApproval?: boolean;
+  performedByUserId?: string;
+  occurredAt?: string;
+  source?: 'manual_register' | 'quick_complete' | 'automation';
+  idempotencyKey?: string;
+}
+
+export interface CompletionBatchItem {
+  taskId: string;
+  notes?: string;
+}
+
+export interface CompleteTasksBatchData {
+  performedByUserId: string;
+  occurredAt: string;
+  requiresApproval?: boolean;
+  source?: 'manual_register' | 'quick_complete' | 'automation';
+  idempotencyKey?: string;
+  items: CompletionBatchItem[];
+}
+
+export interface CompletionBatchResult {
+  taskId: string;
+  status: 'accepted' | 'rejected';
+  reason?: string;
+  completionId?: string;
 }
 
 export interface UpdateCompletionData {
@@ -145,6 +170,15 @@ export class CompletionService {
     return this.http.post<any>(
       `${this.API_URL}/households/${householdId}/completions`,
       completionData
+    ).pipe(
+      catchError(this.handleError)
+    );
+  }
+
+  completeTasksBatch(householdId: string, batchData: CompleteTasksBatchData): Observable<{ success: boolean; data?: CompletionBatchResult[]; results?: CompletionBatchResult[] }> {
+    return this.http.post<{ success: boolean; data?: CompletionBatchResult[]; results?: CompletionBatchResult[] }>(
+      `${this.API_URL}/households/${householdId}/completions/batch`,
+      batchData
     ).pipe(
       catchError(this.handleError)
     );

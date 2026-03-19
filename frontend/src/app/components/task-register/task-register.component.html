@@ -22,7 +22,7 @@
         class="member-chip"
         *ngFor="let member of members"
         [class.selected]="selectedMemberId === member.id"
-        (click)="selectedMemberId = member.id"
+        (click)="onMemberSelect(member.id)"
       >
         <img *ngIf="member.avatar; else memberFallback" [src]="member.avatar" [alt]="member.name">
         <ng-template #memberFallback>
@@ -54,7 +54,7 @@
     </mat-button-toggle-group>
 
     <div class="date-picker-wrap" *ngIf="selectedDateMode === 'before'">
-      <input type="date" [(ngModel)]="selectedDate">
+      <input type="date" [(ngModel)]="selectedDate" (change)="onDateInputChange()">
     </div>
   </div>
 
@@ -77,11 +77,11 @@
         [class.active]="selectedCategory === category.key"
         (click)="selectCategory(category.key)"
       >
-        {{ category.emoji }}
+        <span class="chip-emoji">{{ category.emoji }}</span>
       </button>
     </div>
 
-    <div class="tasks-list">
+    <div class="tasks-list" *ngIf="selectedCategory !== 'todos'; else groupedTasksTemplate">
       <button
         type="button"
         class="task-row"
@@ -95,6 +95,29 @@
         <span class="points">{{ task.points }} puntos</span>
       </button>
     </div>
+
+    <ng-template #groupedTasksTemplate>
+      <div class="tasks-list grouped">
+        <ng-container *ngFor="let group of groupedVisibleTasks()">
+          <div class="category-separator">
+            <span class="separator-icon">{{ group.emoji }}</span>
+            <span class="separator-label">{{ group.label }}</span>
+          </div>
+          <button
+            type="button"
+            class="task-row"
+            *ngFor="let task of group.tasks"
+            [class.checked]="task.selected"
+            [class.completed]="task.completed"
+            (click)="toggleTaskSelection(task)"
+          >
+            <span class="check-circle"></span>
+            <span class="task-text">{{ task.name }}</span>
+            <span class="points">{{ task.points }} puntos</span>
+          </button>
+        </ng-container>
+      </div>
+    </ng-template>
   </div>
 
   <button

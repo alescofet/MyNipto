@@ -65,6 +65,20 @@ export interface TaskStats {
   byUser: { [userId: string]: { username: string; completed: number; points: number } };
 }
 
+export interface RegisterableTask {
+  _id?: string;
+  id?: string;
+  title?: string;
+  name?: string;
+  description?: string;
+  emoji?: string;
+  points?: number;
+  category?: 'gatos' | 'cocina' | 'limpieza' | 'basura' | 'ropa' | string;
+  room?: string;
+  completed?: boolean;
+  status?: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -163,6 +177,36 @@ export class TaskService {
       { params }
     ).pipe(
       map((resp: any) => ({ success: !!resp?.success, data: (resp?.data?.calendarTasks || []) as Task[] })),
+      catchError(this.handleError)
+    );
+  }
+
+  getRegisterableTasks(
+    householdId: string,
+    performedByUserId: string,
+    date: string
+  ): Observable<{ success: boolean; data: RegisterableTask[] }> {
+    const params = new HttpParams()
+      .set('performedByUserId', performedByUserId)
+      .set('date', date);
+
+    return this.http.get<any>(
+      `${this.API_URL}/households/${householdId}/tasks/registerable`,
+      { params }
+    ).pipe(
+      map((resp: any) => {
+        const data = resp?.data;
+        if (Array.isArray(data)) {
+          return { success: !!resp?.success || true, data: data as RegisterableTask[] };
+        }
+        if (Array.isArray(data?.tasks)) {
+          return { success: !!resp?.success || true, data: data.tasks as RegisterableTask[] };
+        }
+        if (Array.isArray(resp?.tasks)) {
+          return { success: !!resp?.success || true, data: resp.tasks as RegisterableTask[] };
+        }
+        return { success: !!resp?.success, data: [] as RegisterableTask[] };
+      }),
       catchError(this.handleError)
     );
   }

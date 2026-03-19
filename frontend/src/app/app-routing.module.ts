@@ -56,9 +56,9 @@ const routes: Routes = [
       { path: 'households/:id', component: HouseholdSettingsComponent }, // Configuración de hogar concreto
       { path: 'households/:id/settings', component: HouseholdSettingsComponent, canActivate: [AdminGuard] }, // Alias de configuración
 
+      { path: 'tasks/register', component: TaskRegisterComponent },
       { path: 'tasks', component: TasksComponent }, // Lista de tareas (active household)
       { path: 'tasks/:id', component: TasksComponent }, // Task detail (reusing component for now or add logic)
-      { path: 'tasks/register', component: TaskRegisterComponent },
 
       { path: 'calendar', component: CalendarComponent },
       { path: 'history', component: HistoryComponent },
