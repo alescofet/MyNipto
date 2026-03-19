@@ -40,7 +40,11 @@ export class HouseholdGuard implements CanActivate {
     }
 
     // Check if user is member of the household
-    if (currentUser.households.includes(householdId)) {
+    const householdIds = Array.isArray(currentUser.households)
+      ? currentUser.households.map((h: any) => typeof h === 'string' ? h : (h && h._id ? h._id : h))
+      : [];
+
+    if (householdIds.includes(householdId)) {
       return true;
     }
 
@@ -51,13 +55,13 @@ export class HouseholdGuard implements CanActivate {
           // User has access to this household
           return true;
         } else {
-          this.router.navigate(['/dashboard']);
+          this.router.navigate(['/app']);
           return false;
         }
       }),
       catchError(error => {
         console.error('Household access check failed:', error);
-        this.router.navigate(['/dashboard']);
+        this.router.navigate(['/app']);
         return of(false);
       })
     );

@@ -1,20 +1,21 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { forkJoin, of } from 'rxjs';
 
 import { AuthService } from '../../services/auth.service';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { HouseholdService } from '../../services/household.service';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { TaskService } from '../../services/task.service';
-import { forkJoin } from 'rxjs';
-import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 
 interface UserProfile {
   _id: string;
   name: string;
   email: string;
   householdId: string;
-  role: 'admin' | 'member';
+  role: 'owner' | 'admin' | 'member';
   preferences: {
     notifications: boolean;
     emailReminders: boolean;
@@ -52,36 +53,36 @@ interface HouseholdSettings {
 export class SettingsComponent implements OnInit {
   userProfile: UserProfile | null = null;
   householdSettings: HouseholdSettings | null = null;
-  
+
   profileForm: FormGroup;
   householdForm: FormGroup;
   passwordForm: FormGroup;
-  
+
   exportLoading = false;
-  
+
   loading = false;
   error: string | null = null;
-  
+
   // Settings sections
   selectedSection: 'profile' | 'household' | 'notifications' | 'security' | 'members' = 'profile';
-  
+
   // Available options
   themes = [
     { value: 'light', label: 'Tema Claro' },
     { value: 'dark', label: 'Tema Oscuro' },
     { value: 'auto', label: 'Automático (Sistema)' }
   ];
-  
+
   selectTheme(themeValue: string): void {
     this.profileForm.get('theme')?.setValue(themeValue);
     // Apply theme immediately for preview
     this.applyTheme(themeValue);
   }
-  
+
   applyTheme(theme: string): void {
     const body = document.body;
     body.classList.remove('light-theme', 'dark-theme');
-    
+
     if (theme === 'auto') {
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       body.classList.add(prefersDark ? 'dark-theme' : 'light-theme');
@@ -89,14 +90,14 @@ export class SettingsComponent implements OnInit {
       body.classList.add(`${theme}-theme`);
     }
   }
-  
+
   languages = [
     { value: 'en', label: 'Inglés' },
     { value: 'es', label: 'Español' },
     { value: 'fr', label: 'Français' },
     { value: 'de', label: 'Deutsch' }
   ];
-  
+
   timezones = [
     { value: 'UTC', label: 'UTC' },
     { value: 'America/New_York', label: 'Hora del Este' },
@@ -109,7 +110,7 @@ export class SettingsComponent implements OnInit {
     { value: 'Asia/Tokyo', label: 'Tokio' },
     { value: 'Australia/Sydney', label: 'Sídney' }
   ];
-  
+
   weekDays = [
     { value: 0, label: 'Domingo' },
     { value: 1, label: 'Lunes' },
@@ -119,17 +120,20 @@ export class SettingsComponent implements OnInit {
     { value: 5, label: 'Viernes' },
     { value: 6, label: 'Sábado' }
   ];
-  
+
   // Member management
   pendingInvites: any[] = [];
-  
+  inviteExpiresAt: string | null = null;
+  inviteStatus: string | null = null;
+
   constructor(
     private authService: AuthService,
     private taskService: TaskService,
     private router: Router,
     private fb: FormBuilder,
     private snackBar: MatSnackBar,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private householdService: HouseholdService
   ) {
     this.profileForm = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(2)]],
@@ -140,7 +144,7 @@ export class SettingsComponent implements OnInit {
       language: ['en'],
       timezone: ['UTC']
     });
-    
+
     this.householdForm = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(2)]],
       description: [''],
@@ -153,7 +157,7 @@ export class SettingsComponent implements OnInit {
       defaultTaskPoints: [10, [Validators.min(1), Validators.max(100)]],
       maxPointDifference: [30, [Validators.min(10), Validators.max(200)]]
     });
-    
+
     this.passwordForm = this.fb.group({
       currentPassword: ['', Validators.required],
       newPassword: ['', [Validators.required, Validators.minLength(6)]],
@@ -163,7 +167,7 @@ export class SettingsComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadSettingsData();
-    
+
     // Apply current theme on initialization
     const currentTheme = this.userProfile?.preferences?.theme || 'light';
     this.applyTheme(currentTheme);
@@ -174,25 +178,33 @@ export class SettingsComponent implements OnInit {
     this.error = null;
 
     this.authService.getCurrentUser().subscribe({
-      next: (response) => {
-        const user = response.data.user;
-        if (!user || !user.household) {
-          this.error = 'Usuario no encontrado o no es parte de un hogar';
+      next: (user) => {
+        if (!user) {
+          this.error = 'Usuario no encontrado';
           this.loading = false;
           return;
         }
 
-        const householdId = typeof user.household === 'string' ? user.household : user.household._id;
+        const activeHousehold = this.householdService.getActiveHouseholdValue();
+        const householdId = activeHousehold?._id;
+
+        if (!householdId) {
+             // Just load profile if no household
+             this.userProfile = user as any;
+             this.populateForms();
+             this.loading = false;
+             return;
+        }
 
         forkJoin({
-          profile: this.authService.getUserProfile(),
+          profile: of(user),
           household: this.taskService.getHouseholdSettings(householdId),
           pendingInvites: this.taskService.getPendingInvites(householdId)
         }).subscribe({
           next: (data) => {
-             this.userProfile = data.profile.data || data.profile;
-             this.householdSettings = data.household.data || data.household;
-             this.pendingInvites = data.pendingInvites.data || data.pendingInvites || [];
+             this.userProfile = data.profile as any;
+             this.householdSettings = (data.household as any)?.data || data.household;
+             this.pendingInvites = (data.pendingInvites as any)?.data || data.pendingInvites || [];
              this.populateForms();
              this.loading = false;
            },
@@ -243,12 +255,12 @@ export class SettingsComponent implements OnInit {
   private passwordMatchValidator(form: FormGroup) {
     const newPassword = form.get('newPassword');
     const confirmPassword = form.get('confirmPassword');
-    
+
     if (newPassword && confirmPassword && newPassword.value !== confirmPassword.value) {
       confirmPassword.setErrors({ passwordMismatch: true });
       return { passwordMismatch: true };
     }
-    
+
     return null;
   }
 
@@ -266,7 +278,7 @@ export class SettingsComponent implements OnInit {
 
     this.loading = true;
     const formData = this.profileForm.value;
-    
+
     const updateData = {
       name: formData.name,
       email: formData.email,
@@ -302,7 +314,7 @@ export class SettingsComponent implements OnInit {
 
     this.loading = true;
     const formData = this.householdForm.value;
-    
+
     const updateData = {
       name: formData.name,
       description: formData.description,
@@ -364,7 +376,10 @@ export class SettingsComponent implements OnInit {
     this.loading = true;
     this.taskService.generateInviteCode(this.householdSettings._id).subscribe({
       next: (response) => {
-        this.householdSettings!.inviteCode = response.inviteCode;
+        const inviteCode = response?.data?.inviteCode || response?.data?.code || '';
+        this.householdSettings!.inviteCode = inviteCode;
+        this.inviteExpiresAt = response?.data?.expiresAt || null;
+        this.inviteStatus = response?.data?.status || null;
         this.snackBar.open('Nuevo código de invitación generado', 'Cerrar', { duration: 3000 });
         this.loading = false;
       },
@@ -384,6 +399,19 @@ export class SettingsComponent implements OnInit {
         this.snackBar.open('Error al copiar el código de invitación', 'Cerrar', { duration: 2000 });
       });
     }
+  }
+
+  copyInviteLink(): void {
+    if (!this.householdSettings?.inviteCode) {
+      this.snackBar.open('No hay código de invitación disponible', 'Cerrar', { duration: 2000 });
+      return;
+    }
+    const inviteLink = `${window.location.origin}/signup?invite=${encodeURIComponent(this.householdSettings.inviteCode)}`;
+    navigator.clipboard.writeText(inviteLink).then(() => {
+      this.snackBar.open('Enlace de invitación copiado al portapapeles', 'Cerrar', { duration: 2000 });
+    }).catch(() => {
+      this.snackBar.open('Error al copiar el enlace de invitación', 'Cerrar', { duration: 2000 });
+    });
   }
 
   removeMember(memberId: string): void {
@@ -526,20 +554,41 @@ export class SettingsComponent implements OnInit {
   }
 
   isAdmin(): boolean {
-    return this.userProfile?.role === 'admin';
+    const userId = this.userProfile?._id || this.authService.getCurrentUserValue()?._id || '';
+    if (!userId) return false;
+
+    const activeHousehold = this.householdService.getActiveHouseholdValue();
+    if (activeHousehold && this.householdService.isAdminOrOwner(activeHousehold as any, userId)) {
+      return true;
+    }
+
+    if (this.userProfile?.role === 'admin' || this.userProfile?.role === 'owner') {
+      return true;
+    }
+
+    const members: any[] = Array.isArray(this.householdSettings?.members) ? this.householdSettings!.members : [];
+    const match = members.find((m: any) => (m?.user?._id || m?.userId || m?._id) === userId);
+    return !!match && (match.role === 'admin' || match.role === 'owner');
   }
 
   exportUserData(): void {
     this.exportLoading = true;
-    
+
     // Combine user data and tasks
-    const householdId = this.userProfile?.householdId;
+    const currentUser = this.authService.getCurrentUserValue();
+    const activeHousehold = this.householdService.getActiveHouseholdValue();
+    const householdId = this.householdSettings?._id
+      || this.userProfile?.householdId
+      || activeHousehold?._id
+      || currentUser?.currentHousehold
+      || null;
+
     if (!householdId) {
       this.exportLoading = false;
       this.snackBar.open('No se encontró hogar para el usuario', 'Cerrar', { duration: 3000 });
       return;
     }
-    
+
     forkJoin({
       profile: this.authService.getUserProfile(),
       tasks: this.taskService.getTasks(householdId)
@@ -551,21 +600,21 @@ export class SettingsComponent implements OnInit {
           tasks: data.tasks,
           exportDate: new Date().toISOString()
         };
-        
+
         const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
         const url = window.URL.createObjectURL(blob);
-        
+
         // Create a link and trigger download
         const a = document.createElement('a');
         a.href = url;
         a.download = `mynipto-data-${new Date().toISOString().split('T')[0]}.json`;
         document.body.appendChild(a);
         a.click();
-        
+
         // Cleanup
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
-        
+
         this.exportLoading = false;
         this.snackBar.open('Datos exportados exitosamente', 'Cerrar', { duration: 3000 });
       },
@@ -590,7 +639,7 @@ export class SettingsComponent implements OnInit {
   }
 
   navigateToDashboard(): void {
-    this.router.navigate(['/dashboard']);
+    this.router.navigate(['/app']);
   }
 
   getSelectedTabIndex(): number {
@@ -668,8 +717,10 @@ export class SettingsComponent implements OnInit {
     this.taskService.generateInviteCode(this.householdSettings._id).subscribe({
       next: (response) => {
         if (this.householdSettings) {
-          this.householdSettings.inviteCode = response.inviteCode;
+          this.householdSettings.inviteCode = response?.data?.inviteCode || response?.data?.code || '';
         }
+        this.inviteExpiresAt = response?.data?.expiresAt || null;
+        this.inviteStatus = response?.data?.status || null;
         this.snackBar.open('Nuevo código de invitación generado', 'Cerrar', { duration: 3000 });
         this.loading = false;
       },

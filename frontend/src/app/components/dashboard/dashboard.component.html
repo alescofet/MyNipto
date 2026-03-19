@@ -88,7 +88,7 @@
   <div class="tasks-section" *ngIf="todayTasks.length > 0">
     <h2 class="section-title">Tareas de Hoy</h2>
     <div class="tasks-list">
-      <mat-card class="task-card" *ngFor="let task of todayTasks" [class.completed]="task.isCompleted">
+      <mat-card class="task-card" *ngFor="let task of todayTasks" [class.completed]="task.completed">
         <mat-card-content>
           <div class="task-content">
             <div class="task-info">
@@ -109,16 +109,22 @@
               </div>
             </div>
             <div class="task-actions">
-              <button 
-                mat-icon-button 
-                color="primary" 
-                *ngIf="!task.isCompleted && task.assignedTo?._id === user?._id"
-                (click)="completeTask(task)"
-                matTooltip="Completar Tarea"
-              >
-                <mat-icon>check_circle</mat-icon>
+              <button class="complete-btn"
+                mat-raised-button
+                color="primary"
+                *ngIf="!task.completed"
+                (click)="onCompleteClick(task)"
+                [disabled]="task.ui?.processing"
+                [attr.aria-busy]="task.ui?.processing ? 'true' : 'false'"
+                aria-label="Marcar como completada"
+                matTooltip="Marcar como completada">
+                <span class="btn-icon" *ngIf="!task.ui?.processing">✓</span>
+                <mat-icon class="spin" *ngIf="task.ui?.processing">autorenew</mat-icon>
+                <span class="btn-text">{{ task.ui?.processing ? 'Procesando...' : 'Marcar como completada' }}</span>
               </button>
-              <mat-icon class="completed-icon" *ngIf="task.isCompleted">check_circle</mat-icon>
+              <span class="completed-badge" *ngIf="task.completed">
+                ✓ Completada
+              </span>
             </div>
           </div>
         </mat-card-content>
@@ -149,6 +155,24 @@
                   {{ task.room }}
                 </span>
               </div>
+            </div>
+            <div class="task-actions">
+              <button class="complete-btn"
+                mat-raised-button
+                color="primary"
+                *ngIf="!task.completed"
+                (click)="onCompleteClick(task)"
+                [disabled]="task.ui?.processing"
+                [attr.aria-busy]="task.ui?.processing ? 'true' : 'false'"
+                aria-label="Marcar como completada"
+                matTooltip="Marcar como completada">
+                <span class="btn-icon" *ngIf="!task.ui?.processing">✓</span>
+                <mat-icon class="spin" *ngIf="task.ui?.processing">autorenew</mat-icon>
+                <span class="btn-text">{{ task.ui?.processing ? 'Procesando...' : 'Marcar como completada' }}</span>
+              </button>
+              <span class="completed-badge" *ngIf="task.completed">
+                ✓ Completada
+              </span>
             </div>
           </div>
         </mat-card-content>

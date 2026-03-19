@@ -1,9 +1,10 @@
+import { ActivatedRoute, Router } from '@angular/router';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
-import { MatSnackBar } from '@angular/material/snack-bar';
+
 import { AuthService } from '../../services/auth.service';
 import { HouseholdService } from '../../services/household.service';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 interface SignupData {
   name: string;
@@ -43,11 +44,24 @@ export class SignupComponent implements OnInit {
   ngOnInit(): void {
     // Check if user is already authenticated
     if (this.authService.isAuthenticated()) {
-      this.router.navigate(['/dashboard']);
+      this.router.navigate(['/app']);
       return;
     }
 
     // Check for invite code in URL
+    this.route.paramMap.subscribe(params => {
+      const inviteParam = params.get('inviteCode');
+      if (inviteParam) {
+        this.inviteCode = inviteParam;
+        this.joinExisting = true;
+        this.signupForm.patchValue({
+          inviteCode: this.inviteCode,
+          joinExisting: true
+        });
+        this.updateFormValidators();
+      }
+    });
+
     this.route.queryParams.subscribe(params => {
       if (params['invite']) {
         this.inviteCode = params['invite'];
@@ -76,19 +90,19 @@ export class SignupComponent implements OnInit {
   private passwordMatchValidator(form: FormGroup) {
     const password = form.get('password');
     const confirmPassword = form.get('confirmPassword');
-    
+
     if (password && confirmPassword && password.value !== confirmPassword.value) {
       confirmPassword.setErrors({ passwordMismatch: true });
       return { passwordMismatch: true };
     }
-    
+
     if (confirmPassword?.hasError('passwordMismatch')) {
       delete confirmPassword.errors!['passwordMismatch'];
       if (Object.keys(confirmPassword.errors!).length === 0) {
         confirmPassword.setErrors(null);
       }
     }
-    
+
     return null;
   }
 
@@ -127,7 +141,7 @@ export class SignupComponent implements OnInit {
 
     try {
       const formData = this.signupForm.value as SignupData;
-      
+
       // Register user
       const authResponse = await this.authService.register({
         name: formData.name,
@@ -143,26 +157,37 @@ export class SignupComponent implements OnInit {
 
       // Handle household creation or joining
       if (this.joinExisting && formData.inviteCode) {
-        // Join existing household
-        await this.authService.joinHousehold({ inviteCode: formData.inviteCode }).toPromise();
+        // Join existing household (accept by inviteId/code with fallback to join by code)
+        try {
+          await this.householdService.acceptInvite(formData.inviteCode).toPromise();
+        } catch {
+          await this.householdService.joinHousehold(formData.inviteCode).toPromise();
+        }
         this.snackBar.open('¡Te has unido al hogar exitosamente!', 'Cerrar', {
           duration: 3000,
           panelClass: ['success-snackbar']
         });
       } else if (!this.joinExisting && formData.householdName) {
         // Create new household
-        await this.householdService.createHousehold({
+        const householdResponse = await this.householdService.createHousehold({
           name: formData.householdName,
           description: `${formData.name}'s household`
         }).toPromise();
+
+        // CRITICAL FIX: Update user state after household creation
+        if (householdResponse && householdResponse.success) {
+          // Refresh user data to include the new household
+          await this.authService.refreshUser();
+        }
+
         this.snackBar.open('¡Hogar creado exitosamente!', 'Cerrar', {
           duration: 3000,
           panelClass: ['success-snackbar']
         });
       }
 
-      // Navigate to dashboard
-      this.router.navigate(['/dashboard']);
+      // Navigate to dashboard root under /app
+      this.router.navigate(['/app']);
 
     } catch (error: any) {
       console.error('Signup error:', error);
@@ -180,7 +205,7 @@ export class SignupComponent implements OnInit {
     if (error?.error?.message) {
       return error.error.message;
     }
-    
+
     if (error?.message) {
       return error.message;
     }
@@ -189,11 +214,11 @@ export class SignupComponent implements OnInit {
     if (error?.status === 400) {
       return 'Datos de registro inválidos. Por favor verifica tu información.';
     }
-    
+
     if (error?.status === 409) {
       return 'Ya existe una cuenta con este correo electrónico.';
     }
-    
+
     if (error?.status === 404 && this.joinExisting) {
       return 'Código de invitación inválido. Por favor verifica e intenta de nuevo.';
     }
@@ -211,29 +236,29 @@ export class SignupComponent implements OnInit {
   // UI Helper Methods
   getFieldError(fieldName: string): string {
     const field = this.signupForm.get(fieldName);
-    
+
     if (field?.hasError('required')) {
       return `${this.getFieldDisplayName(fieldName)} es requerido`;
     }
-    
+
     if (field?.hasError('email')) {
       return 'Por favor ingresa una dirección de correo válida';
     }
-    
+
     if (field?.hasError('minlength')) {
       const minLength = field.errors?.['minlength']?.requiredLength;
       return `${this.getFieldDisplayName(fieldName)} debe tener al menos ${minLength} caracteres`;
     }
-    
+
     if (field?.hasError('maxlength')) {
       const maxLength = field.errors?.['maxlength']?.requiredLength;
       return `${this.getFieldDisplayName(fieldName)} no puede exceder ${maxLength} caracteres`;
     }
-    
+
     if (field?.hasError('passwordMismatch')) {
       return 'Las contraseñas no coinciden';
     }
-    
+
     return '';
   }
 
@@ -246,7 +271,7 @@ export class SignupComponent implements OnInit {
       householdName: 'Nombre del Hogar',
       inviteCode: 'Código de Invitación'
     };
-    
+
     return displayNames[fieldName] || fieldName;
   }
 
@@ -307,7 +332,7 @@ export class SignupComponent implements OnInit {
     if (this.inviteCode) {
       return 'Completa tu registro para unirte al hogar';
     }
-    return this.joinExisting 
+    return this.joinExisting
       ? 'Ingresa tus datos y código de invitación para unirte'
       : 'Comienza a organizar las tareas de tu hogar hoy';
   }

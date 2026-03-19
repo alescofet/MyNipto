@@ -1,6 +1,7 @@
-import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
+
+import { Injectable } from '@angular/core';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
@@ -13,15 +14,17 @@ export interface TaskCompletion {
     room?: string;
     points: number;
   };
-  user: {
+  completedBy?: {
     _id: string;
     username: string;
-    email: string;
+    avatar?: string;
   };
   household: string;
+  scheduledDate?: string;
   completedAt: string;
   pointsEarned: number;
-  week: string;
+  weekNumber?: number;
+  year?: number;
   notes?: string;
   createdAt: string;
   updatedAt: string;
@@ -39,6 +42,7 @@ export interface UpdateCompletionData {
 export interface UserPoints {
   userId: string;
   username: string;
+  avatar?: string;
   totalPoints: number;
   weeklyPoints: number;
   completions: number;
@@ -61,7 +65,7 @@ export interface WeeklyCompletions {
   providedIn: 'root'
 })
 export class CompletionService {
-  private readonly API_URL = environment.apiUrl + '/api';
+  private readonly API_URL = environment.apiUrl;
 
   constructor(private http: HttpClient) {}
 
@@ -80,7 +84,7 @@ export class CompletionService {
     }
   ): Observable<{ success: boolean; data: TaskCompletion[]; pagination?: any }> {
     let params = new HttpParams();
-    
+
     if (filters) {
       Object.keys(filters).forEach(key => {
         const value = filters[key as keyof typeof filters];
@@ -90,11 +94,32 @@ export class CompletionService {
       });
     }
 
-    return this.http.get<{ success: boolean; data: TaskCompletion[]; pagination?: any }>(
+    return this.http.get<any>(
       `${this.API_URL}/households/${householdId}/completions`,
       { params }
     ).pipe(
-      catchError(this.handleError)
+      // Normalize API shape { data: { completions: [] }, count, total, page, pages }
+      // into { success, data: [], pagination }
+      catchError(this.handleError),
+      // Map successful responses
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (source) => new Observable(observer => {
+        source.subscribe({
+          next: (resp: any) => {
+            const dataArray = resp?.data?.completions || resp?.data || [];
+            const pagination = {
+              count: resp?.count,
+              total: resp?.total,
+              page: resp?.page,
+              pages: resp?.pages
+            };
+            observer.next({ success: !!resp?.success, data: dataArray, pagination });
+            observer.complete();
+          },
+          error: (err) => observer.error(err),
+          complete: () => observer.complete()
+        });
+      })
     );
   }
 
@@ -111,8 +136,8 @@ export class CompletionService {
   /**
    * Complete a task
    */
-  completeTask(householdId: string, completionData: CompleteTaskData): Observable<{ success: boolean; data: TaskCompletion }> {
-    return this.http.post<{ success: boolean; data: TaskCompletion }>(
+  completeTask(householdId: string, completionData: CompleteTaskData): Observable<any> {
+    return this.http.post<any>(
       `${this.API_URL}/households/${householdId}/completions`,
       completionData
     ).pipe(
@@ -162,12 +187,13 @@ export class CompletionService {
     filters?: {
       userId?: string;
       week?: string;
+      year?: string;
       startDate?: string;
       endDate?: string;
     }
   ): Observable<{ success: boolean; data: UserPoints[] }> {
     let params = new HttpParams();
-    
+
     if (filters) {
       Object.keys(filters).forEach(key => {
         const value = filters[key as keyof typeof filters];
@@ -181,7 +207,9 @@ export class CompletionService {
       `${this.API_URL}/households/${householdId}/completions/points`,
       { params }
     ).pipe(
-      catchError(this.handleError)
+      catchError((error) => {
+        return this.handleError(error);
+      })
     );
   }
 
@@ -211,7 +239,12 @@ export class CompletionService {
    */
   canModifyCompletion(completion: TaskCompletion): boolean {
     const currentWeek = this.getCurrentWeek();
-    return completion.week >= currentWeek;
+    const [cy, cw] = currentWeek.split('-').map(Number);
+    const cIndex = cy * 100 + cw;
+    const wy = completion.year ?? cy;
+    const ww = completion.weekNumber ?? cw;
+    const wIndex = wy * 100 + ww;
+    return wIndex >= cIndex;
   }
 
   /**
@@ -219,20 +252,20 @@ export class CompletionService {
    */
   getWeekDates(weekString: string): { startDate: Date; endDate: Date } {
     const [year, week] = weekString.split('-').map(Number);
-    
+
     // Get first day of year
     const firstDayOfYear = new Date(year, 0, 1);
-    
+
     // Calculate the start of the specified week (Monday)
     const daysToAdd = (week - 1) * 7 - firstDayOfYear.getDay() + 1;
     const startDate = new Date(firstDayOfYear);
     startDate.setDate(firstDayOfYear.getDate() + daysToAdd);
-    
+
     // Calculate end of week (Sunday)
     const endDate = new Date(startDate);
     endDate.setDate(startDate.getDate() + 6);
     endDate.setHours(23, 59, 59, 999);
-    
+
     return { startDate, endDate };
   }
 
@@ -241,14 +274,14 @@ export class CompletionService {
    */
   formatWeekForDisplay(weekString: string): string {
     const { startDate, endDate } = this.getWeekDates(weekString);
-    const options: Intl.DateTimeFormatOptions = { 
-      month: 'short', 
-      day: 'numeric' 
+    const options: Intl.DateTimeFormatOptions = {
+      month: 'short',
+      day: 'numeric'
     };
-    
+
     const startFormatted = startDate.toLocaleDateString('en-US', options);
     const endFormatted = endDate.toLocaleDateString('en-US', options);
-    
+
     return `${startFormatted} - ${endFormatted}`;
   }
 

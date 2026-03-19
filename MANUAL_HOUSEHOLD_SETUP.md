@@ -6,7 +6,7 @@ Since you're having issues with no household for testing, follow these steps to 
 
 ### Prerequisites
 - Frontend running on http://localhost:4200
-- Backend running on http://localhost:3000
+- Conectividad a la API externa
 
 ---
 
@@ -105,7 +105,7 @@ After setup, you can use these credentials for testing:
 ## Troubleshooting
 
 ### If signup fails:
-- Check that both frontend and backend are running
+- Check that frontend is running and la API externa está disponible
 - Ensure the email addresses aren't already in use
 - Try different email addresses if needed
 

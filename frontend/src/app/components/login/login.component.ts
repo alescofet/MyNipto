@@ -32,7 +32,7 @@ export class LoginComponent implements OnInit {
   ngOnInit(): void {
     // Check if user is already logged in
     if (this.authService.isAuthenticated()) {
-      this.router.navigate(['/dashboard']);
+      this.router.navigate(['/app']);
     }
   }
 
@@ -55,11 +55,12 @@ export class LoginComponent implements OnInit {
         });
 
         // Navigate to dashboard
-        this.router.navigate(['/dashboard']);
+        this.router.navigate(['/app']);
       },
       error: (error) => {
         console.error('Login error:', error);
-        this.error = error.error?.message || 'Correo electrónico o contraseña inválidos';
+        // Supabase error structure usually has 'message' property
+        this.error = error.message || error.error?.message || 'Correo electrónico o contraseña inválidos';
         this.loading = false;
 
         // Show error message
@@ -76,122 +77,88 @@ export class LoginComponent implements OnInit {
   }
 
   navigateToForgotPassword(): void {
-    // TODO: Implement forgot password functionality
+    // TODO: Implement forgot password functionality with Supabase
     this.snackBar.open('¡Función de recuperar contraseña próximamente!', 'Cerrar', {
       duration: 3000
     });
   }
 
-  // Social login methods (for future implementation)
-  loginWithGoogle(): void {
-    this.snackBar.open('¡Inicio de sesión con Google próximamente!', 'Cerrar', {
-      duration: 3000
-    });
+  // Social login methods
+  async loginWithGoogle(): Promise<void> {
+    try {
+      await this.authService.loginWithOAuth('google');
+      // Redirect handled by Supabase
+    } catch (error: any) {
+      this.snackBar.open(error.message || 'Error con Google login', 'Cerrar', { duration: 3000 });
+    }
   }
 
   loginWithFacebook(): void {
-    this.snackBar.open('¡Inicio de sesión con Facebook próximamente!', 'Cerrar', {
-      duration: 3000
+    this.authService.loginWithOAuth('facebook').catch(error => {
+      this.snackBar.open(error.message || 'Error con Facebook login', 'Cerrar', { duration: 3000 });
     });
   }
 
-  // Demo login for testing
-  loginAsDemo(): void {
-    this.loginForm.patchValue({
-      email: 'test@example.com',
-      password: 'password123'
-    });
-
-    this.snackBar.open('Credenciales de prueba cargadas', 'Cerrar', {
-      duration: 2000
-    });
+  // Additional UI helpers for template
+  getWelcomeMessage(): string {
+    const hour = new Date().getHours();
+    if (hour < 12) return '¡Buenos días!';
+    if (hour < 18) return '¡Buenas tardes!';
+    return '¡Buenas noches!';
   }
 
-  // Utility methods
-  private markFormGroupTouched(): void {
-    Object.keys(this.loginForm.controls).forEach(key => {
-      const control = this.loginForm.get(key);
-      control?.markAsTouched();
-    });
+  onEnterKey(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      this.onSubmit();
+    }
+  }
+
+  getLoginButtonText(): string {
+    return this.loading ? 'Iniciando sesión...' : 'Iniciar Sesión';
+  }
+
+  onInputChange(): void {
+    this.error = null;
+  }
+
+  shouldShowError(fieldName: string): boolean {
+    const field = this.loginForm.get(fieldName);
+    return !!(field && field.invalid && (field.dirty || field.touched));
   }
 
   getErrorMessage(fieldName: string): string {
     const field = this.loginForm.get(fieldName);
+    if (!field) return '';
 
-    if (field?.hasError('required')) {
-      return `${this.getFieldDisplayName(fieldName)} es requerido`;
-    }
-
-    if (field?.hasError('email')) {
-      return 'Por favor ingresa una dirección de correo válida';
-    }
-
-    if (field?.hasError('minlength')) {
-      const minLength = field.errors?.['minlength']?.requiredLength;
-      return `${this.getFieldDisplayName(fieldName)} debe tener al menos ${minLength} caracteres`;
-    }
+    if (field.hasError('required')) return 'Campo requerido';
+    if (field.hasError('email')) return 'Email inválido';
+    if (field.hasError('minlength')) return `Mínimo ${field.errors?.['minlength'].requiredLength} caracteres`;
 
     return '';
-  }
-
-  private getFieldDisplayName(fieldName: string): string {
-    const displayNames: { [key: string]: string } = {
-      email: 'Correo electrónico',
-      password: 'Contraseña'
-    };
-    return displayNames[fieldName] || fieldName;
   }
 
   togglePasswordVisibility(): void {
     this.hidePassword = !this.hidePassword;
   }
 
-  // Keyboard navigation
-  onEnterKey(event: KeyboardEvent): void {
-    if (event.key === 'Enter' && this.loginForm.valid) {
-      this.onSubmit();
-    }
-  }
-
-  // Clear error when user starts typing
-  onInputChange(): void {
-    if (this.error) {
-      this.error = null;
-    }
-  }
-
-  // Check if form has any errors
-  hasFormErrors(): boolean {
-    return Object.keys(this.loginForm.controls).some(key => {
-      const control = this.loginForm.get(key);
-      return control?.invalid && control?.touched;
-    });
-  }
-
-  // Get welcome message based on time of day
-  getWelcomeMessage(): string {
-    const hour = new Date().getHours();
-
-    if (hour < 12) {
-      return '¡Buenos días!';
-    } else if (hour < 17) {
-      return '¡Buenas tardes!';
-    } else {
-      return '¡Buenas noches!';
-    }
-  }
-
-  // Animation and UI helpers
-  getLoginButtonText(): string {
-    return this.loading ? 'Iniciando sesión...' : 'Iniciar Sesión';
-  }
-
   isFormValid(): boolean {
     return this.loginForm.valid;
   }
 
-  shouldShowError(fieldName: string): boolean {
-    const field = this.loginForm.get(fieldName);
-    return !!(field?.invalid && field?.touched);
+  // Demo login for testing
+  loginAsDemo(): void {
+    this.loginForm.patchValue({
+      email: 'demo@mynipto.com',
+      password: 'password123'
+    });
+  }
+
+  private markFormGroupTouched(): void {
+    Object.values(this.loginForm.controls).forEach(control => {
+      control.markAsTouched();
+      if ((control as any).controls) {
+        this.markFormGroupTouched();
+      }
+    });
   }
 }

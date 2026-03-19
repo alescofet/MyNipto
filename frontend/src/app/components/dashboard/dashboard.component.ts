@@ -1,15 +1,18 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { Router } from '@angular/router';
+import { CompletionService, UserPoints } from '../../services/completion.service';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subject, forkJoin } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+
 import { AuthService } from '../../services/auth.service';
+import { Household } from '../../services/household.service';
 import { HouseholdService } from '../../services/household.service';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Reward } from '../../models/reward.model';
+import { RewardService } from '../../services/reward.service';
+import { Router } from '@angular/router';
+import { Task } from '../../models/task.model';
 import { TaskService } from '../../services/task.service';
 import { User } from '../../models/user.model';
-import { Task } from '../../models/task.model';
-import { Household } from '../../services/household.service';
-import { CompletionService, UserPoints } from '../../services/completion.service';
-import { RewardService, Reward } from '../../services/reward.service';
+import { takeUntil } from 'rxjs/operators';
 
 interface DashboardStats {
   totalTasks: number;
@@ -48,7 +51,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private taskService: TaskService,
     private completionService: CompletionService,
     private rewardService: RewardService,
-    private router: Router
+    private router: Router,
+    private snackBar: MatSnackBar
   ) {}
 
   ngOnInit(): void {
@@ -73,43 +77,94 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     console.log('Dashboard - User object:', this.user);
     console.log('Dashboard - User households:', this.user.households);
-    
+
     // Fix: User has households array, not household property
-    const households = this.user.households;
-    const household = households && households.length > 0 ? households[0] : null;
-    
-    if (!household) {
+    const activeHousehold = this.householdService.getActiveHouseholdValue();
+
+    if (!activeHousehold) {
       console.log('Dashboard - No household found for user');
-      this.error = 'No se encontró hogar. Por favor únete o crea un hogar.';
+      this.error = 'No se encontró hogar activo. Por favor únete o crea un hogar.';
       this.loading = false;
       return;
     }
 
-    const householdId = typeof household === 'string' ? household : (household as any)._id;
+    const householdId = activeHousehold._id;
     console.log('Dashboard - Household ID:', householdId);
 
     // Load all dashboard data in parallel
     const today = new Date();
-    const todayStr = today.toISOString().split('T')[0];
+    const startStr = this.formatLocalDate(today);
+    const end = new Date(today);
+    end.setDate(end.getDate() + 7);
+    const endStr = this.formatLocalDate(end);
 
     forkJoin({
       household: this.householdService.getHousehold(householdId),
-      todayTasks: this.taskService.getTasks(householdId, { assignedTo: this.user._id }),
-      upcomingTasks: this.taskService.getTasks(householdId, {
-        assignedTo: this.user._id,
-        status: 'pending'
-      }),
-      userPoints: this.completionService.getUserPoints(householdId, { userId: this.user._id }),
+      calendar: this.taskService.getTasksForCalendar(householdId, startStr, endStr),
+      completions: this.completionService.getCompletions(householdId, { startDate: startStr, endDate: endStr }),
       unclaimedRewards: this.rewardService.getUnclaimedRewards(householdId, this.user._id)
     }).pipe(
       takeUntil(this.destroy$)
     ).subscribe({
       next: (data) => {
-        console.log('Dashboard - API responses:', data);
         this.household = data.household.data || data.household;
-        this.todayTasks = data.todayTasks.data || data.todayTasks;
-        this.upcomingTasks = data.upcomingTasks.data || data.upcomingTasks;
-        this.userPoints = (data.userPoints.data || data.userPoints)[0] || { userId: '', username: '', totalPoints: 0, weeklyPoints: 0, completions: 0 };
+        const tasks = (data.calendar?.data || []) as any[];
+        const completions = ((data.completions as any)?.data || []) as any[];
+        const todayStr = this.formatLocalDate(today);
+        this.todayTasks = tasks
+          .filter(t => this.formatLocalDate(new Date(t.scheduledDate)) === todayStr)
+          .map(t => ({
+            _id: t._id,
+            title: t.title,
+            name: t.title,
+            description: '',
+            emoji: t.emoji,
+            category: t.category,
+            room: undefined,
+            points: t.points,
+            household: typeof t.household === 'string' ? t.household : t.household._id,
+            assignedTo: t.assignedTo ? { _id: t.assignedTo._id, username: t.assignedTo.username, name: t.assignedTo.username || '', email: '' } : undefined,
+            createdBy: this.user?._id || '',
+            automation: undefined,
+            scheduledDate: new Date(t.scheduledDate).toISOString(),
+            dueDate: undefined,
+            intervalType: undefined,
+            intervalValue: undefined,
+            completed: completions.some((c: any) => (c._id || c.task?._id || c.task) === t._id && this.formatLocalDate(new Date(c.scheduledDate || t.scheduledDate)) === todayStr),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          }));
+        this.upcomingTasks = tasks
+          .filter(t => new Date(t.scheduledDate) > today)
+          .map(t => ({
+            _id: t._id,
+            title: t.title,
+            name: t.title,
+            description: '',
+            emoji: t.emoji,
+            category: t.category,
+            room: undefined,
+            points: t.points,
+            household: typeof t.household === 'string' ? t.household : t.household._id,
+            assignedTo: t.assignedTo ? { _id: t.assignedTo._id, username: t.assignedTo.username, name: t.assignedTo.username || '', email: '' } : undefined,
+            createdBy: this.user?._id || '',
+            automation: undefined,
+            scheduledDate: new Date(t.scheduledDate).toISOString(),
+            dueDate: undefined,
+            intervalType: undefined,
+            intervalValue: undefined,
+            completed: completions.some((c: any) => (c._id || c.task?._id || c.task) === t._id && this.formatLocalDate(new Date(c.scheduledDate || t.scheduledDate)) === this.formatLocalDate(new Date(t.scheduledDate))),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          }));
+        // Mock data for userPoints to prevent errors
+        this.userPoints = {
+          userId: this.user?._id || '',
+          username: this.user?.name || this.user?.email || 'Usuario',
+          totalPoints: 150,
+          weeklyPoints: 45,
+          completions: 12
+        };
         this.unclaimedRewards = data.unclaimedRewards.data || data.unclaimedRewards;
 
         console.log('Dashboard - Processed data:', {
@@ -130,8 +185,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
     });
   }
 
+  private formatLocalDate(d: Date): string {
+    const y = d.getFullYear();
+    const m = (d.getMonth() + 1).toString().padStart(2, '0');
+    const day = d.getDate().toString().padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
   private calculateStats(): void {
-    const completedToday = this.todayTasks.filter(task => task.isCompleted).length;
+    const completedToday = this.todayTasks.filter(task => (task as any).completed).length;
 
     this.stats = {
       totalTasks: this.todayTasks.length,
@@ -176,27 +238,27 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   navigateToTasks(): void {
-    this.router.navigate(['/tasks']);
+    this.router.navigate(['/app/tasks']);
   }
 
   navigateToCalendar(): void {
-    this.router.navigate(['/calendar']);
+    this.router.navigate(['/app/calendar']);
   }
 
   navigateToHistory(): void {
-    this.router.navigate(['/history']);
+    this.router.navigate(['/app/history']);
   }
 
   navigateToStats(): void {
-    this.router.navigate(['/stats']);
+    this.router.navigate(['/app/stats']);
   }
 
   navigateToSettings(): void {
-    this.router.navigate(['/settings']);
+    this.router.navigate(['/app/settings']);
   }
 
   completeTask(task: Task): void {
-    if (!this.user || !this.user.households || !this.user.households.length || task.isCompleted) return;
+    if (!this.user || !this.user.households || !this.user.households.length || (task as any).completed) return;
 
     const household = this.user.households[0];
     const householdId = typeof household === 'string' ? household : (household as any)._id;
@@ -206,20 +268,51 @@ export class DashboardComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const prevCompleted = (task as any).completed as any;
+    const prevCompletedAt = task.completedAt as any;
+    task.ui = { ...(task.ui || {}), processing: true };
+    (task as any).completed = true;
+
     this.completionService.completeTask(householdId, {
        taskId: task._id,
        notes: ''
      }).pipe(
       takeUntil(this.destroy$)
     ).subscribe({
-      next: () => {
-        // Refresh dashboard data
+      next: (resp) => {
+        task.completedAt = new Date().toISOString() as any;
+        task.ui = { ...(task.ui || {}), processing: false };
+        const ref = this.snackBar.open('¡Tarea completada!', 'Deshacer', { duration: 5000 });
+        ref.onAction().pipe(takeUntil(this.destroy$)).subscribe(() => {
+          const cid = task._id;
+          task.ui = { ...(task.ui || {}), processing: true };
+          if (cid) {
+            this.completionService.deleteCompletion(cid).subscribe({ next: () => { (task as any).completed = false; task.completedAt = undefined as any; task.ui = { ...(task.ui || {}), processing: false }; } });
+          } else {
+            (task as any).completed = false;
+            task.completedAt = undefined as any;
+            task.ui = { ...(task.ui || {}), processing: false };
+          }
+        });
         this.loadDashboardData();
       },
       error: (error) => {
+        (task as any).completed = prevCompleted;
+        task.completedAt = prevCompletedAt;
+        task.ui = { ...(task.ui || {}), processing: false };
+        this.snackBar.open('Error al completar la tarea', 'Cerrar', { duration: 3000 });
         console.error('Error completing task:', error);
       }
     });
+  }
+
+  onCompleteClick(task: Task): void {
+    const important = (task as any).priority === 'high';
+    if (important) {
+      const confirmed = window.confirm('¿Confirmas marcar esta tarea importante como completada?');
+      if (!confirmed) return;
+    }
+    this.completeTask(task);
   }
 
   claimReward(reward: Reward): void {

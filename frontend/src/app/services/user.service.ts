@@ -8,27 +8,27 @@ import { environment } from '../../environments/environment';
   providedIn: 'root'
 })
 export class UserService {
-  private apiUrl = environment.apiUrl;
+  private readonly API_URL = environment.apiUrl;
 
   constructor(private http: HttpClient) {}
 
   getHouseholdMembers(householdId: string): Observable<ApiResponse<User[]>> {
-    return this.http.get<ApiResponse<User[]>>(`${this.apiUrl}/households/${householdId}/members`);
+    return this.http.get<ApiResponse<User[]>>(`${this.API_URL}/households/${householdId}/members`);
   }
 
   updateUserProfile(userId: string, userData: Partial<User>): Observable<ApiResponse<User>> {
-    return this.http.put<ApiResponse<User>>(`${this.apiUrl}/users/${userId}`, userData);
+    return this.http.put<ApiResponse<User>>(`${this.API_URL}/users/${userId}`, userData);
   }
 
   getUserProfile(userId: string): Observable<ApiResponse<User>> {
-    return this.http.get<ApiResponse<User>>(`${this.apiUrl}/users/${userId}`);
+    return this.http.get<ApiResponse<User>>(`${this.API_URL}/users/${userId}`);
   }
 
   inviteUserToHousehold(householdId: string, email: string): Observable<ApiResponse<any>> {
-    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/households/${householdId}/invite`, { email });
+    return this.http.post<ApiResponse<any>>(`${this.API_URL}/households/${householdId}/invite`, { email });
   }
 
   removeUserFromHousehold(householdId: string, userId: string): Observable<ApiResponse<any>> {
-    return this.http.delete<ApiResponse<any>>(`${this.apiUrl}/households/${householdId}/members/${userId}`);
+    return this.http.delete<ApiResponse<any>>(`${this.API_URL}/households/${householdId}/members/${userId}`);
   }
 }

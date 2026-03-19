@@ -132,8 +132,8 @@
           <mat-form-field appearance="outline" class="form-field">
             <mat-label>Asignado a</mat-label>
             <mat-select formControlName="assignedTo" placeholder="Selecciona miembro">
-              <mat-option *ngFor="let member of householdMembers" [value]="member._id">
-                {{ member.name }}
+              <mat-option *ngFor="let member of householdMembers" [value]="member?._id">
+                {{ member?.username ?? member?.name }}
               </mat-option>
             </mat-select>
             <mat-error>{{ getFieldError('assignedTo') }}</mat-error>
@@ -196,8 +196,8 @@
             <mat-label>Asignado a</mat-label>
             <mat-select formControlName="assignedTo">
               <mat-option value="">Todos los miembros</mat-option>
-              <mat-option *ngFor="let member of householdMembers" [value]="member._id">
-                {{ member.name }}
+              <mat-option *ngFor="let member of householdMembers" [value]="member?._id">
+                {{ member?.username ?? member?.name }}
               </mat-option>
             </mat-select>
           </mat-form-field>
@@ -243,9 +243,9 @@
       <span class="results-count">{{ filteredTasks.length }} tarea(s) encontrada(s)</span>
       <div class="sort-buttons">
         <span class="sort-label">Ordenar por:</span>
-        <button 
-          mat-button 
-          *ngFor="let field of ['name', 'dueDate', 'points', 'assignedTo']" 
+        <button
+          mat-button
+          *ngFor="let field of ['name', 'dueDate', 'points', 'assignedTo']"
           (click)="changeSorting(field)"
           [class.active]="sortBy === field"
         >
@@ -266,7 +266,7 @@
               <div class="task-header">
                 <div class="task-title">
                   <span class="task-emoji">{{ task.emoji }}</span>
-                  <span class="task-name">{{ task.name }}</span>
+                  <span class="task-name">{{ getTaskName(task) }}</span>
                   <mat-chip class="status-chip" [class]="getTaskStatusClass(task)">
                     {{ getTaskStatusText(task) }}
                   </mat-chip>
@@ -283,7 +283,9 @@
                 </div>
                 <div class="detail-item" *ngIf="task.assignedTo">
                   <mat-icon>person</mat-icon>
-                  <span>{{ task.assignedTo.name }}</span>
+                  <span>{{ getUserName(task.assignedTo._id) }}</span>
+                  <!-- Debug info -->
+                  <small style="color: red; display: block;">DEBUG: assignedTo._id = {{ task.assignedTo._id }}, assignedTo = {{ task.assignedTo | json }}</small>
                 </div>
                 <div class="detail-item">
                   <mat-icon>schedule</mat-icon>
@@ -298,17 +300,27 @@
               <div class="task-description" *ngIf="task.description">
                 {{ task.description }}
               </div>
+              <div class="task-completed-meta" *ngIf="task.completed">
+                <span class="badge"><span>✓</span> Completada</span>
+                <span>{{ formatDate(task.completedAt || task.updatedAt) }}</span>
+              </div>
             </div>
 
             <div class="task-actions">
-            <button mat-raised-button 
-                    color="primary" 
-                    (click)="completeTask(task)"
-                    [disabled]="task.isCompleted">
-              {{ task.isCompleted ? 'Completado' : 'Completar' }}
+            <button class="complete-btn"
+                    mat-raised-button
+                    color="primary"
+                    (click)="onCompleteClick(task)"
+                    [disabled]="task.ui?.processing || task.completed"
+                    [attr.aria-busy]="task.ui?.processing ? 'true' : 'false'"
+                    aria-label="Marcar como completada"
+                    matTooltip="Marcar como completada">
+              <span class="btn-icon" *ngIf="!task.ui?.processing">✓</span>
+              <mat-icon class="spin" *ngIf="task.ui?.processing">autorenew</mat-icon>
+              <span class="btn-text">{{ task.completed ? 'Completada' : (task.ui?.processing ? 'Procesando...' : 'Marcar como completada') }}</span>
             </button>
-              
-              <button mat-icon-button [matMenuTriggerFor]="taskMenu" [attr.aria-label]="'Acciones de tarea para ' + task.name">
+
+              <button mat-icon-button [matMenuTriggerFor]="taskMenu" [attr.aria-label]="'Acciones de tarea para ' + getTaskName(task)" aria-haspopup="true">
                 <mat-icon>more_vert</mat-icon>
               </button>
               <mat-menu #taskMenu="matMenu">
@@ -338,10 +350,10 @@
             </mat-chip>
           </div>
         </mat-card-header>
-        
+
         <mat-card-content>
-          <h3 class="grid-task-name">{{ task.name }}</h3>
-          
+          <h3 class="grid-task-name">{{ getTaskName(task) }}</h3>
+
           <div class="grid-task-info">
             <div class="info-item">
               <mat-icon>category</mat-icon>
@@ -349,7 +361,9 @@
             </div>
             <div class="info-item" *ngIf="task.assignedTo">
               <mat-icon>person</mat-icon>
-              <span>{{ task.assignedTo.name }}</span>
+              <span>{{ getUserName(task.assignedTo._id) }}</span>
+              <!-- Debug info -->
+              <small style="color: red; display: block;">DEBUG: assignedTo._id = {{ task.assignedTo._id }}, assignedTo = {{ task.assignedTo | json }}</small>
             </div>
             <div class="info-item">
               <mat-icon>schedule</mat-icon>
@@ -362,32 +376,24 @@
             <span class="interval-text">{{ getIntervalText(task) }}</span>
           </div>
         </mat-card-content>
-        
+
         <mat-card-actions>
-          <button 
-            mat-icon-button 
-            color="primary" 
-            *ngIf="!task.isCompleted"
-            (click)="completeTask(task)"
-            matTooltip="Completar"
-          >
-            <mat-icon>check_circle</mat-icon>
+          <button class="complete-btn"
+                  mat-raised-button
+                  color="primary"
+                  (click)="onCompleteClick(task)"
+                  [disabled]="task.ui?.processing || task.completed"
+                  [attr.aria-busy]="task.ui?.processing ? 'true' : 'false'"
+                  aria-label="Marcar como completada"
+                  matTooltip="Marcar como completada">
+            <span class="btn-icon" *ngIf="!task.ui?.processing">✓</span>
+            <mat-icon class="spin" *ngIf="task.ui?.processing">autorenew</mat-icon>
+            <span class="btn-text">{{ task.completed ? 'Completada' : (task.ui?.processing ? 'Procesando...' : 'Marcar como completada') }}</span>
           </button>
-          
-          <button 
-            mat-icon-button 
-            (click)="editTask(task)"
-            matTooltip="Editar"
-          >
+          <button mat-icon-button (click)="editTask(task)" matTooltip="Editar">
             <mat-icon>edit</mat-icon>
           </button>
-          
-          <button 
-            mat-icon-button 
-            color="warn" 
-            (click)="deleteTask(task)"
-            matTooltip="Eliminar"
-          >
+          <button mat-icon-button color="warn" (click)="deleteTask(task)" matTooltip="Eliminar">
             <mat-icon>delete</mat-icon>
           </button>
         </mat-card-actions>

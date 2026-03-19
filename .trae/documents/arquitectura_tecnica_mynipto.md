@@ -151,6 +151,45 @@ graph TD
 | **Testing** | Jasmine + Karma | Latest | Unit testing, integration testing |
 | **Mobile Framework** | Apache Cordova | 12.x | Acceso nativo, plugins ecosystem |
 
+#### Paleta de Colores y Accesibilidad (App Settings)
+
+Esta sección define los tokens de color y lineamientos de accesibilidad usados en la sección `app-settings`, asegurando legibilidad, coherencia visual con la aplicación y cumplimiento WCAG 2.1 AA.
+
+Tokens globales definidos en `src/styles.scss`:
+- `--color-primary`: color principal de la marca y estados interactivos.
+- `--color-accent`: color acento secundario.
+- `--settings-bg-start`, `--settings-bg-end`: gradiente de fondo para el contenedor de Settings (oscuro, no puro negro).
+- `--settings-surface`, `--settings-surface-alt`: superficies oscuras para tarjetas y paneles.
+- `--settings-text-primary`: texto principal, contraste ≥ 4.5:1.
+- `--settings-text-secondary`: texto secundario, contraste ≥ 3:1.
+- `--settings-border`: borde sutil para separar superficies (12% de opacidad en tema oscuro).
+
+Modos de tema:
+- `:root` define el modo oscuro por defecto (sin usar #000 puro).
+- `body.light-theme` redefine los tokens para modo claro, manteniendo suficientes contrastes.
+- `body.dark-theme` puede ajustar el `--color-primary` si es necesario.
+
+Lineamientos de accesibilidad (WCAG 2.1 AA):
+- Texto normal: contraste mínimo 4.5:1 sobre las superficies (`--settings-text-primary`).
+- Texto grande (≥ 18.66px o 14px bold): mínimo 3:1.
+- Controles y estados: foco y activos usan `--color-primary`; bordes y divisores usan `--settings-border`.
+- Evitar textos sobre gradientes saturados; usar superficies (`--settings-surface*`).
+
+Uso en `app-settings` (SCSS de componente):
+- Contenedor: gradiente de fondo con `--settings-bg-start` → `--settings-bg-end`; color de texto `--settings-text-primary`.
+- Header y tabs: superficies con `--settings-surface`, bordes `--settings-border`, labels activos en `--color-primary`.
+- Tarjetas y secciones: `--settings-surface` y `--settings-surface-alt`, textos con `--settings-text-*`.
+- Elementos interactivos: hover con alpha de `--color-primary` (ej. `rgba(25,118,210,0.12)`), estados activos con `--color-primary`.
+- Formularios (Material MDC): bordes y labels con `--settings-border` / `--settings-text-secondary`; foco con `--color-primary`.
+
+Notas de implementación:
+- Cambios aplicados únicamente en `app-settings` para minimizar impacto fuera de la sección.
+- Los tokens permiten extender el esquema a otras vistas sin romper estilos existentes.
+
+Verificación visual multipantalla:
+- Validar a 1440×900, 1024×768, 768×1024, 480×800.
+- Comprobar legibilidad de títulos, subtítulos, labels y cuerpo, y foco visible en inputs y selects.
+
 ### 2.2 Backend Technologies
 
 | Componente | Tecnología | Versión | Justificación Técnica |

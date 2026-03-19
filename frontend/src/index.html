@@ -8,6 +8,66 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <script>
+    (function () {
+      var originalError = console.error.bind(console);
+      console.error = function () {
+        var safeArgs = Array.prototype.slice.call(arguments).map(function (arg) {
+          return arg === null || arg === undefined ? 'null' : arg;
+        });
+        return originalError.apply(console, safeArgs);
+      };
+    })();
+  </script>
+  <script>
+    (function () {
+      try {
+        var n = navigator;
+        if (n && !n.locks) {
+          n.locks = {
+            request: function (_name, _options, callback) {
+              try { return Promise.resolve(callback({})); } catch (e) { return Promise.reject(e); }
+            },
+            query: function () { return Promise.resolve({ held: [], pending: [] }); }
+          };
+        } else if (n && n.locks && typeof n.locks.request === 'function') {
+          var orig = n.locks.request.bind(n.locks);
+          n.locks.request = function (name, options, callback) {
+            try {
+              return orig(name, options, callback).catch(function () {
+                return Promise.resolve(typeof callback === 'function' ? callback({}) : undefined);
+              });
+            } catch (e) {
+              return Promise.resolve(typeof callback === 'function' ? callback({}) : undefined);
+            }
+          };
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <script>
+    (function () {
+      try {
+        window.addEventListener('error', function (e) {
+          if (!e.error) {
+            console.error('Non-Error thrown:', e.message || e);
+          }
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e.reason;
+          if (r === null || r === undefined) {
+            e.preventDefault();
+            console.error('Unhandled rejection with null reason');
+            return;
+          }
+          if (typeof r === 'string') {
+            e.preventDefault();
+            console.error('Unhandled rejection:', r);
+          }
+        });
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body class="mat-typography">
   <app-root></app-root>

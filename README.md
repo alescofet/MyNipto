@@ -5,17 +5,15 @@ MyNipto es una aplicación completa para el seguimiento de tareas domésticas co
 ## Tecnologías Utilizadas
 
 - **Frontend**: Angular 16 + SCSS
-- **Backend**: Node.js + Express.js + TypeScript
-- **Base de Datos**: MongoDB
 - **Aplicación Móvil**: Cordova
-- **Autenticación**: JWT
+- **API**: Servicio externo en `https://soft-spawn-back-latest.onrender.com/api/mynipto`
+- **Autenticación**: Supabase
 
 ## Estructura del Proyecto
 
 ```
 MyNipto/
 ├── frontend/          # Aplicación Angular
-├── backend/           # API REST con Express.js
 ├── mobile/            # Aplicación Cordova
 ├── .trae/            # Documentación técnica
 └── README.md
@@ -26,32 +24,8 @@ MyNipto/
 ### Prerrequisitos
 
 - Node.js v20.11.1 o superior
-- MongoDB
 - Angular CLI
 - Cordova CLI
-
-### Backend
-
-1. Navegar al directorio backend:
-   ```bash
-   cd backend
-   ```
-
-2. Instalar dependencias:
-   ```bash
-   npm install
-   ```
-
-3. Configurar variables de entorno:
-   ```bash
-   cp .env.example .env
-   # Editar .env con tus configuraciones
-   ```
-
-4. Ejecutar en modo desarrollo:
-   ```bash
-   npm run dev
-   ```
 
 ### Frontend
 
@@ -100,15 +74,17 @@ MyNipto/
 - ✅ Semanas pasadas bloqueadas con historial
 - ✅ Contador automático de bubble tea/pizza
 - ✅ Soporte multi-usuario
+ - ✅ Registro crea automáticamente un household por defecto (owner)
+
+## Flujo de Registro y Households
+
+- Al registrarte, la API externa asigna automáticamente un household por defecto al nuevo usuario como propietario.
+- Si quieres unirte a un household existente durante el registro, puedes enviar `inviteCode` (opcional) y la API externa te añadirá como miembro en ese hogar.
+- También puedes proporcionar `householdName` y `householdDescription` opcionales para personalizar el hogar por defecto.
 
 ## Desarrollo
 
 ### Scripts Disponibles
-
-#### Backend
-- `npm run dev` - Ejecutar en modo desarrollo con nodemon
-- `npm run build` - Compilar TypeScript
-- `npm start` - Ejecutar versión compilada
 
 #### Frontend
 - `ng serve` - Servidor de desarrollo

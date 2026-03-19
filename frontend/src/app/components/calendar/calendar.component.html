@@ -50,12 +50,11 @@
             
             <div class="day-tasks" *ngIf="day.tasks.length > 0">
               <div 
-                class="task-preview" 
                 *ngFor="let task of day.tasks.slice(0, 3); trackBy: trackByTaskId"
-                [class]="getTaskStatusClass(task)"
+                [ngClass]="['task-preview', getTaskStatusClass(task)]"
               >
                 <span class="task-emoji">{{ task.emoji }}</span>
-                <span class="task-name">{{ task.name }}</span>
+                <span class="task-name">{{ getTaskName(task) }}</span>
               </div>
               <div class="more-tasks" *ngIf="day.tasks.length > 3">
                 +{{ day.tasks.length - 3 }} más
@@ -85,13 +84,13 @@
       </div>
 
       <div class="tasks-list" *ngIf="selectedDateTasks.length > 0; else noTasksTemplate">
-        <mat-card class="task-card" *ngFor="let task of selectedDateTasks" [class]="getTaskStatusClass(task)">
+        <mat-card *ngFor="let task of selectedDateTasks" [ngClass]="['task-card', getTaskStatusClass(task)]">
           <mat-card-content>
             <div class="task-content">
               <div class="task-info">
                 <div class="task-header">
                   <span class="task-emoji">{{ task.emoji }}</span>
-                  <span class="task-name">{{ task.name }}</span>
+                  <span class="task-name">{{ getTaskName(task) }}</span>
                   <mat-chip class="points-chip" *ngIf="task.points">+{{ task.points }}</mat-chip>
                 </div>
                 <div class="task-details">
@@ -117,7 +116,7 @@
                 <button 
                   mat-icon-button 
                   color="primary" 
-                  *ngIf="!task.isCompleted && canCompleteTask(task)"
+                  *ngIf="!isTaskCompleted(task) && canCompleteTask(task)"
                   (click)="completeTask(task)"
                   matTooltip="Completar Tarea"
                 >
@@ -126,7 +125,7 @@
                 
                 <button 
                   mat-icon-button 
-                  *ngIf="!task.isCompleted"
+                  *ngIf="!isTaskCompleted(task)"
                   matTooltip="Reprogramar Tarea"
                   [matMenuTriggerFor]="rescheduleMenu"
                 >
@@ -144,7 +143,7 @@
                   </button>
                 </mat-menu>
                 
-                <mat-icon class="completed-icon" *ngIf="task.isCompleted">check_circle</mat-icon>
+                <mat-icon class="completed-icon" *ngIf="isTaskCompleted(task)">check_circle</mat-icon>
               </div>
             </div>
           </mat-card-content>

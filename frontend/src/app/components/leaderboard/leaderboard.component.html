@@ -1,0 +1,38 @@
+<div class="leaderboard-container">
+  <mat-card class="leaderboard-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon>leaderboard</mat-icon> Ranking Semanal
+      </mat-card-title>
+      <mat-card-subtitle>Semana {{ currentWeek }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div *ngIf="loading" class="loading-spinner">
+        <mat-spinner diameter="40"></mat-spinner>
+      </div>
+
+      <div *ngIf="!loading && leaderboard.length === 0" class="no-data">
+        <p>No hay datos disponibles para esta semana.</p>
+      </div>
+
+      <div *ngIf="!loading && leaderboard.length > 0" class="leaderboard-list">
+        <div class="leaderboard-item" *ngFor="let user of leaderboard; let i = index" [class.top-three]="i < 3">
+          <div class="rank">
+            <span *ngIf="i < 3" class="emoji">{{ getRankEmoji(i) }}</span>
+            <span *ngIf="i >= 3" class="number">{{ i + 1 }}</span>
+          </div>
+          <div class="user-info">
+            <div class="avatar-container">
+                <img [src]="user.avatar || 'assets/default-avatar.png'" alt="Avatar" class="avatar">
+            </div>
+            <span class="username">{{ user.username }}</span>
+          </div>
+          <div class="points">
+            <span class="score">{{ user.weeklyPoints }}</span>
+            <span class="label">pts</span>
+          </div>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

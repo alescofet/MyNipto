@@ -1,10 +1,11 @@
-import { ApiResponse, AuthResponse, User } from '../models/user.model';
-import { BehaviorSubject, Observable, throwError } from 'rxjs';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { catchError, tap } from 'rxjs/operators';
+import { BehaviorSubject, Observable, from, of } from 'rxjs';
+import { Session, SupabaseClient, User as SupabaseUser, createClient } from '@supabase/supabase-js';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 
+import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
+import { User } from '../models/user.model';
 import { environment } from '../../environments/environment';
 
 export interface LoginCredentials {
@@ -13,369 +14,200 @@ export interface LoginCredentials {
 }
 
 export interface RegisterCredentials {
-  name: string;
-  username: string;
+  name: string; // Used as metadata
+  username: string; // Used as metadata
   email: string;
   password: string;
-  confirmPassword: string;
-}
-
-export interface JoinHouseholdData {
-  inviteCode: string;
+  confirmPassword?: string;
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  private readonly API_URL = 'http://localhost:3000/api';
-  private readonly TOKEN_KEY = 'mynipto_token';
-  private readonly USER_KEY = 'mynipto_user';
+  private supabase: SupabaseClient;
 
-  private currentUserSubject!: BehaviorSubject<User | null>;
-  public currentUser$!: Observable<User | null>;
+  private currentUserSubject = new BehaviorSubject<User | null>(null);
+  public currentUser$ = this.currentUserSubject.asObservable();
 
-  private isAuthenticatedSubject!: BehaviorSubject<boolean>;
-  public isAuthenticated$!: Observable<boolean>;
+  private isAuthenticatedSubject = new BehaviorSubject<boolean>(false);
+  public isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
 
-  private isLoadingSubject = new BehaviorSubject<boolean>(false);
+  private isLoadingSubject = new BehaviorSubject<boolean>(true);
   public isLoading$ = this.isLoadingSubject.asObservable();
 
   constructor(
-    private http: HttpClient,
-    private router: Router
+    private router: Router,
+    private http: HttpClient
   ) {
-    // Initialize authentication state properly
+    this.supabase = createClient(environment.supabase.url, environment.supabase.key, {
+      global: {
+        headers: {
+          'X-Supabase-Project': 'mynipto'
+        }
+      }
+    });
     this.initializeAuthState();
   }
 
-  /**
-   * Initialize authentication state with proper token validation
-   */
+  // Public alias for initialization
+  initializeAuth(): void {
+    this.initializeAuthState();
+  }
+
   private initializeAuthState(): void {
-    const hasValidToken = this.hasValidToken();
-    const user = hasValidToken ? this.getUserFromStorage() : null;
+    // Check initial session
+    this.supabase.auth.getSession().then(({ data: { session } }) => {
+      this.handleSession(session);
+      this.isLoadingSubject.next(false);
+    });
 
-    this.currentUserSubject = new BehaviorSubject<User | null>(user);
-    this.currentUser$ = this.currentUserSubject.asObservable();
+    // Listen for changes
+    this.supabase.auth.onAuthStateChange((_event, session) => {
+      this.handleSession(session);
+    });
+  }
 
-    this.isAuthenticatedSubject = new BehaviorSubject<boolean>(hasValidToken);
-    this.isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
+  private handleSession(session: Session | null): void {
+    if (session?.user) {
+      // Map Supabase user to our App User model
+      const user: User = {
+        _id: session.user.id,
+        email: session.user.email || '',
+        username: session.user.user_metadata['username'] || session.user.email?.split('@')[0],
+        name: session.user.user_metadata['name'] || '',
+        avatar: session.user.user_metadata['avatar_url'],
+        totalPoints: 0,
+        households: []
+      };
 
-    // If token is invalid, clear any stored data
-    if (!hasValidToken) {
-      this.clearStorageOnly();
+      this.currentUserSubject.next(user);
+      this.isAuthenticatedSubject.next(true);
+    } else {
+      this.currentUserSubject.next(null);
+      this.isAuthenticatedSubject.next(false);
     }
   }
 
-  /**
-   * Login user with email and password
-   */
-  login(credentials: LoginCredentials): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.API_URL}/auth/login`, credentials)
-      .pipe(
-        tap(response => {
-          if (response.success) {
-            if (response.token) {
-              this.setSession(response.token, response.data.user);
-            }
-          }
-        }),
-        catchError(this.handleError)
-      );
-  }
-
-  /**
-   * Register new user
-   */
-  register(credentials: RegisterCredentials): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.API_URL}/auth/register`, credentials)
-      .pipe(
-        tap(response => {
-          if (response.success && response.token) {
-            this.setSession(response.token, response.data.user);
-          }
-        }),
-        catchError(this.handleError)
-      );
-  }
-
-  /**
-   * Join household with invite code
-   */
-  joinHousehold(data: JoinHouseholdData): Observable<any> {
-    return this.http.post(`${this.API_URL}/auth/join-household`, data)
-      .pipe(
-        tap(response => {
-          // Update current user data after joining household
-          this.getCurrentUser().subscribe();
-        }),
-        catchError(this.handleError)
-      );
-  }
-
-  /**
-   * Get current user data from server
-   */
-  getCurrentUser(): Observable<ApiResponse<{ user: User }>> {
-    return this.http.get<ApiResponse<{ user: User }>>(`${this.API_URL}/auth/me`)
-      .pipe(
-        tap(response => {
-          if (response.success) {
-            this.updateUser(response.data.user);
-          }
-        }),
-        catchError(this.handleError)
-      );
-  }
-
-  /**
-   * Update user details
-   */
-  updateUserDetails(userData: Partial<User>): Observable<ApiResponse<{ user: User }>> {
-    return this.http.put<ApiResponse<{ user: User }>>(`${this.API_URL}/auth/updatedetails`, userData)
-      .pipe(
-        tap(response => {
-          if (response.success) {
-            this.updateUser(response.data.user);
-          }
-        }),
-        catchError(this.handleError)
-      );
-  }
-
-  /**
-   * Get user profile
-   */
-  getUserProfile(): Observable<any> {
-    return this.http.get<any>(`${this.API_URL}/auth/profile`)
-      .pipe(
-        catchError(this.handleError)
-      );
-  }
-
-  /**
-   * Update user profile
-   */
-  updateProfile(profileData: any): Observable<any> {
-    return this.http.put<any>(`${this.API_URL}/auth/profile`, profileData)
-      .pipe(
-        tap((response: any) => {
-          if (response.success && response.data.user) {
-            this.updateUser(response.data.user);
-          }
-        }),
-        catchError(this.handleError)
-      );
-  }
-
-  /**
-   * Change user password
-   */
-  changePassword(currentPassword: string, newPassword: string): Observable<any> {
-    return this.http.put(`${this.API_URL}/auth/updatepassword`, {
-      currentPassword,
-      newPassword
-    })
-      .pipe(
-        catchError(this.handleError)
-      );
-  }
-
-  /**
-   * Leave household
-   */
-  leaveHousehold(): Observable<any> {
-    return this.http.post(`${this.API_URL}/auth/leave-household`, {})
-      .pipe(
-        tap(() => {
-          // Update current user data after leaving household
-          this.getCurrentUser().subscribe();
-        }),
-        catchError(this.handleError)
-      );
-  }
-
-  /**
-   * Delete user account
-   */
-  deleteAccount(): Observable<any> {
-    return this.http.delete(`${this.API_URL}/auth/account`)
-      .pipe(
-        tap(() => {
-          this.clearSession();
-          this.router.navigate(['/login']);
-        }),
-        catchError(this.handleError)
-      );
-  }
-
-  /**
-   * Logout user
-   */
-  logout(): Observable<any> {
-    return this.http.post(`${this.API_URL}/auth/logout`, {})
-      .pipe(
-        tap(() => {
-          this.clearSession();
-          this.router.navigate(['/login']);
-        }),
-        catchError((error) => {
-          // Even if logout fails on server, clear local session
-          this.clearSession();
-          this.router.navigate(['/login']);
-          return throwError(error);
-        })
-      );
-  }
-
-  /**
-   * Get stored JWT token
-   */
   getToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
+    // Return null here as we prefer async getSessionToken
+    return null;
   }
 
-  /**
-   * Get current user value
-   */
-  getCurrentUserValue(): User | null {
-    return this.currentUserSubject.value;
+  async getSessionToken(): Promise<string | null> {
+    const { data } = await this.supabase.auth.getSession();
+    return data.session?.access_token || null;
   }
 
-  /**
-   * Check if user is authenticated
-   */
+  login(credentials: LoginCredentials): Observable<any> {
+    return from(this.supabase.auth.signInWithPassword({
+      email: credentials.email,
+      password: credentials.password
+    })).pipe(
+      map(({ data, error }) => {
+        if (error) throw error;
+        return { success: true, data };
+      })
+    );
+  }
+
+  register(credentials: RegisterCredentials): Observable<any> {
+    return from(this.supabase.auth.signUp({
+      email: credentials.email,
+      password: credentials.password,
+      options: {
+        data: {
+          username: credentials.username,
+          name: credentials.name
+        }
+      }
+    })).pipe(
+      map(({ data, error }) => {
+        if (error) throw error;
+        return { success: true, data };
+      })
+    );
+  }
+
+  loginWithOAuth(provider: 'google' | 'github' | 'facebook'): Promise<any> {
+    const redirectTo = `${window.location.origin}`;
+
+    return this.supabase.auth.signInWithOAuth({
+      provider: provider,
+      options: {
+        redirectTo
+      }
+    });
+  }
+
+  logout(): Observable<any> {
+    return from(this.supabase.auth.signOut()).pipe(
+      tap(() => {
+        this.router.navigate(['/login']);
+      })
+    );
+  }
+
   isAuthenticated(): boolean {
     return this.isAuthenticatedSubject.value;
   }
 
-  /**
-   * Initialize authentication state
-   */
-  initializeAuth(): void {
-    const token = this.getToken();
-    if (token && this.hasValidToken()) {
-      this.getCurrentUser().subscribe({
-        next: () => {
-          // User data updated successfully
-        },
-        error: () => {
-          // If getting user fails, clear session
-          this.clearSession();
-        }
-      });
-    }
+  async refreshUser(): Promise<void> {
+    const { data: { session } } = await this.supabase.auth.getSession();
+    this.handleSession(session);
   }
 
-  /**
-   * Check if user is member of specific household
-   */
-  isMemberOfHousehold(householdId: string): boolean {
-    const user = this.getCurrentUserValue();
-    return user ? user.households.includes(householdId) : false;
+  refreshToken(): Observable<any> {
+    return of({ success: true });
   }
 
-  /**
-   * Set authentication session
-   */
-  private setSession(token: string, user: User): void {
-    localStorage.setItem(this.TOKEN_KEY, token);
-    localStorage.setItem(this.USER_KEY, JSON.stringify(user));
-    this.currentUserSubject.next(user);
-    this.isAuthenticatedSubject.next(true);
+  // Compatibility methods
+  getCurrentUserValue(): User | null {
+    return this.currentUserSubject.value;
   }
 
-  /**
-   * Clear authentication session
-   */
-  private clearSession(): void {
-    localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem(this.USER_KEY);
-    this.currentUserSubject.next(null);
-    this.isAuthenticatedSubject.next(false);
+  getCurrentUser(): Observable<User | null> {
+    return this.currentUser$;
   }
 
-  /**
-   * Clear only localStorage without updating subjects (used during initialization)
-   */
-  private clearStorageOnly(): void {
-    localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem(this.USER_KEY);
+  getUserProfile(): Observable<User | null> {
+    return this.currentUser$;
   }
 
-  /**
-   * Update user data in storage and subject
-   */
-  private updateUser(user: User): void {
-    localStorage.setItem(this.USER_KEY, JSON.stringify(user));
-    this.currentUserSubject.next(user);
+  updateProfile(data: any): Observable<any> {
+    return from(this.supabase.auth.updateUser({
+      data: data
+    })).pipe(
+      map(({ data, error }) => {
+        if (error) throw error;
+        return { success: true, data };
+      })
+    );
   }
 
-  /**
-   * Get user from local storage
-   */
-  private getUserFromStorage(): User | null {
-    const userStr = localStorage.getItem(this.USER_KEY);
-    if (userStr) {
-      try {
-        return JSON.parse(userStr);
-      } catch (error) {
-        console.error('Error parsing user from storage:', error);
-        localStorage.removeItem(this.USER_KEY);
-      }
-    }
-    return null;
+  changePassword(oldPassword: string, newPassword: string): Observable<any> {
+    return from(this.supabase.auth.updateUser({
+      password: newPassword
+    })).pipe(
+      map(({ data, error }) => {
+        if (error) throw error;
+        return { success: true, data };
+      })
+    );
   }
 
-  /**
-   * Check if there's a valid token in storage
-   */
-  private hasValidToken(): boolean {
-    const token = this.getToken();
-    if (!token) {
-      return false;
-    }
-
-    try {
-      // Basic JWT token validation (check if it's not expired)
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const currentTime = Math.floor(Date.now() / 1000);
-      return payload.exp > currentTime;
-    } catch (error) {
-      console.error('Error validating token:', error);
-      return false;
-    }
+  leaveHousehold(): Observable<any> {
+    // Placeholder - should be handled by HouseholdService
+    // Assuming external API endpoint exists or we should fail gracefully
+    console.warn('leaveHousehold called in AuthService - this should be moved to HouseholdService');
+    return of({ success: false, message: 'Please use Household Settings to leave household' });
   }
 
-
-
-  /**
-   * Manejar errores HTTP
-   */
-  private handleError = (error: HttpErrorResponse): Observable<never> => {
-    let errorMessage = 'Ocurrió un error desconocido';
-
-    if (error.error instanceof ErrorEvent) {
-      // Error del lado del cliente
-      errorMessage = error.error.message;
-    } else {
-      // Error del lado del servidor
-      if (error.status === 401) {
-        // Unauthorized - clear session and redirect to login
-        this.clearSession();
-        this.router.navigate(['/login']);
-        errorMessage = 'Sesión expirada. Por favor inicia sesión nuevamente.';
-      } else if (error.error && error.error.error && error.error.error.message) {
-        errorMessage = error.error.error.message;
-      } else if (error.error && error.error.message) {
-        errorMessage = error.error.message;
-      } else {
-        errorMessage = `Error del servidor: ${error.status} ${error.statusText}`;
-      }
-    }
-
-    console.error('Auth Service Error:', error);
-    return throwError(() => new Error(errorMessage));
+  deleteAccount(): Observable<any> {
+    return this.http.delete(`${environment.apiUrl}/users/me`).pipe(
+      tap(() => {
+        this.logout();
+      })
+    );
   }
 }

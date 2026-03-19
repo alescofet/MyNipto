@@ -1,15 +1,17 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { CreateTaskData, TaskService, UpdateTaskData } from '../../services/task.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Subject, Subscription, forkJoin } from 'rxjs';
+import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
+
+import { AuthService } from '../../services/auth.service';
+import { CompletionService } from '../../services/completion.service';
+import { Household } from '../../models/household.model';
+import { HouseholdService } from '../../services/household.service';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Subject, forkJoin } from 'rxjs';
-import { takeUntil, debounceTime, distinctUntilChanged } from 'rxjs/operators';
-
-import { TaskService, CreateTaskData, UpdateTaskData } from '../../services/task.service';
 import { Task } from '../../models/task.model';
-import { AuthService } from '../../services/auth.service';
 import { UserService } from '../../services/user.service';
-import { CompletionService } from '../../services/completion.service';
 
 interface TaskFilter {
   search: string;
@@ -45,6 +47,7 @@ export class TasksComponent implements OnInit, OnDestroy {
   emojis: string[] = [];
   householdMembers: any[] = [];
   currentUser: any = null;
+  activeHousehold: Household | null = null;
   taskStats: TaskStats = {
     total: 0,
     pending: 0,
@@ -102,6 +105,7 @@ export class TasksComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private userService: UserService,
     private completionService: CompletionService,
+    private householdService: HouseholdService,
     private fb: FormBuilder,
     private dialog: MatDialog,
     private snackBar: MatSnackBar
@@ -110,7 +114,26 @@ export class TasksComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.loadData();
+    // Get current user for non-household specific logic if any
+    this.authService.getCurrentUser().pipe(takeUntil(this.destroy$)).subscribe(user => {
+      this.currentUser = user;
+    });
+
+    // Subscribe to active household
+    this.householdService.activeHousehold$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(household => {
+        this.activeHousehold = household;
+        if (household) {
+          this.loadData(household._id);
+        } else {
+          this.tasks = [];
+          this.filteredTasks = [];
+          this.householdMembers = [];
+          this.error = 'No hay un hogar activo seleccionado';
+        }
+      });
+
     this.setupFilterSubscription();
   }
 
@@ -152,71 +175,74 @@ export class TasksComponent implements OnInit, OnDestroy {
       });
   }
 
-  private loadData(): void {
+  private loadData(householdId: string): void {
     this.loading = true;
     this.error = null;
 
-    // First get current user to get household ID
-    this.authService.getCurrentUser().pipe(
+    forkJoin({
+      tasks: this.taskService.getTasks(householdId),
+      rooms: this.taskService.getRooms(householdId),
+      emojis: this.taskService.getEmojis(householdId)
+    }).pipe(
       takeUntil(this.destroy$)
     ).subscribe({
-      next: (response) => {
-        this.currentUser = response.data.user;
-        // Fix: User has households array, not household property
-        const households = response?.data?.user?.households;
-        const household = households && households.length > 0 ? households[0] : null;
-        if (household) {
-          const householdId = typeof household === 'string' ? household : (household as any)._id;
-          
-          forkJoin({
-            tasks: this.taskService.getTasks(householdId),
-            rooms: this.taskService.getRooms(householdId),
-            emojis: this.taskService.getEmojis(householdId)
-          }).pipe(
-            takeUntil(this.destroy$)
-          ).subscribe({
-            next: (data) => {
-              this.tasks = data.tasks.success ? data.tasks.data : [];
-              this.rooms = data.rooms;
-              this.emojis = data.emojis;
-              
-              // Load household members
-              if (typeof household === 'object' && (household as any).members) {
-                this.householdMembers = (household as any).members || [];
-              } else {
-                // Load members separately if household is just an ID
-                this.userService.getHouseholdMembers(householdId).subscribe({
-                  next: (membersResponse: any) => {
-                    // Fix: Backend returns { data: { members: [...] } }
-                    this.householdMembers = membersResponse.data.members || [];
-                  },
-                  error: (error: any) => {
-                    console.error('Error loading household members:', error);
-                  }
-                });
-              }
-              
-              this.applyFilters();
-              this.calculateStats();
-              this.loading = false;
+      next: (data) => {
+        this.tasks = data.tasks.success ? data.tasks.data : [];
+        this.rooms = data.rooms;
+        this.emojis = data.emojis;
+
+        // Load household members
+        if (this.activeHousehold && this.activeHousehold.members && this.activeHousehold.members.length > 0) {
+          this.householdMembers = this.normalizeMembers(this.activeHousehold.members as any[], this.currentUser);
+        } else {
+          this.userService.getHouseholdMembers(householdId).subscribe({
+            next: (membersResponse: any) => {
+              const data = membersResponse?.data;
+              const raw = Array.isArray(data?.members)
+                ? data.members
+                : Array.isArray(data)
+                  ? data
+                  : [];
+              this.householdMembers = this.normalizeMembers(raw, this.currentUser);
             },
-            error: (error) => {
-              this.error = 'Error al cargar las tareas. Por favor, inténtalo de nuevo.';
-              this.loading = false;
-              console.error('Error loading tasks:', error);
+            error: (error: any) => {
+              console.error('❌ Tasks - Error loading household members:', error);
+              this.householdMembers = [];
             }
           });
-        } else {
-          this.error = 'No se encontró hogar. Por favor, únete a un hogar primero.';
-          this.loading = false;
         }
+
+        this.applyFilters();
+        this.calculateStats();
+        this.loading = false;
       },
       error: (error) => {
-        this.error = 'Error al cargar los datos del usuario. Por favor, inténtalo de nuevo.';
+        this.error = 'Error al cargar las tareas. Por favor, inténtalo de nuevo.';
         this.loading = false;
-        console.error('Error loading user:', error);
+        console.error('Error loading tasks:', error);
       }
     });
+  }
+
+  private normalizeMembers(members: any[], currentUser: any): any[] {
+    const result = (members || []).map(m => {
+      if (m && m.user && m.user._id) return m.user;
+      if (m && m._id && (m.username || m.name || m.email)) return m;
+      const id = m?.userId || m?.user?._id || m?._id;
+      const username = m?.username || m?.name || '';
+      const email = m?.email || '';
+      const avatar = m?.avatar || m?.picture || '';
+      if (id && currentUser && id === currentUser._id) {
+        const mergedUsername = username || currentUser.username || currentUser.name || '';
+        const mergedEmail = email || currentUser.email || '';
+        const mergedAvatar = avatar || currentUser.avatar || '';
+        return { _id: id, username: mergedUsername, email: mergedEmail, avatar: mergedAvatar };
+      }
+      if (id) return { _id: id, username, email, avatar };
+      return null;
+    }).filter(Boolean);
+    if ((!result || result.length === 0) && currentUser) return [currentUser];
+    return result;
   }
 
   private applyFilters(): void {
@@ -226,10 +252,11 @@ export class TasksComponent implements OnInit, OnDestroy {
     // Search filter
     if (filters.search) {
       const searchTerm = filters.search.toLowerCase();
-      filtered = filtered.filter(task => 
-        task.name.toLowerCase().includes(searchTerm) ||
-        task.description?.toLowerCase().includes(searchTerm)
-      );
+      filtered = filtered.filter(task => {
+        const displayName = (task.title || task.name || '').toLowerCase();
+        const description = (task.description || '').toLowerCase();
+        return displayName.includes(searchTerm) || description.includes(searchTerm);
+      });
     }
 
     // Category filter
@@ -257,11 +284,11 @@ export class TasksComponent implements OnInit, OnDestroy {
       filtered = filtered.filter(task => {
         switch (filters.status) {
           case 'pending':
-            return !task.isCompleted && !this.isTaskOverdue(task);
+            return !task.completed && !this.isTaskOverdue(task);
           case 'completed':
-            return task.isCompleted;
+            return task.completed;
           case 'overdue':
-            return !task.isCompleted && this.isTaskOverdue(task);
+            return !task.completed && this.isTaskOverdue(task);
           default:
             return true;
         }
@@ -285,7 +312,7 @@ export class TasksComponent implements OnInit, OnDestroy {
 
       switch (this.sortBy) {
         case 'name':
-          comparison = a.name.localeCompare(b.name);
+          comparison = (a.title || a.name || '').localeCompare(b.title || b.name || '');
           break;
         case 'dueDate':
           const dateA = a.dueDate ? new Date(a.dueDate).getTime() : 0;
@@ -308,8 +335,8 @@ export class TasksComponent implements OnInit, OnDestroy {
 
   private calculateStats(): void {
     const total = this.tasks.length;
-    const completed = this.tasks.filter(task => task.isCompleted).length;
-    const overdue = this.tasks.filter(task => !task.isCompleted && this.isTaskOverdue(task)).length;
+    const completed = this.tasks.filter(task => task.completed).length;
+    const overdue = this.tasks.filter(task => !task.completed && this.isTaskOverdue(task)).length;
     const pending = total - completed - overdue;
     const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
 
@@ -324,7 +351,9 @@ export class TasksComponent implements OnInit, OnDestroy {
 
   // Task operations
   createTask(): void {
-    if (this.taskForm.valid && this.currentUser?.household?._id) {
+    const householdId = this.activeHousehold?._id;
+
+    if (this.taskForm.valid && householdId) {
       const formValue = this.taskForm.value;
       const taskData: CreateTaskData = {
         title: formValue.name, // Map 'name' to 'title'
@@ -341,8 +370,7 @@ export class TasksComponent implements OnInit, OnDestroy {
         },
         scheduledDate: formValue.startingDate ? new Date(formValue.startingDate).toISOString() : undefined
       };
-      const householdId = this.currentUser.household._id;
-      
+
       this.taskService.createTask(householdId, taskData)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
@@ -362,6 +390,8 @@ export class TasksComponent implements OnInit, OnDestroy {
             console.error('Error creating task:', error);
           }
         });
+    } else if (!householdId) {
+      this.snackBar.open('No se encontró hogar. Por favor, únete a un hogar primero.', 'Cerrar', { duration: 5000 });
     } else {
       this.markFormGroupTouched(this.taskForm);
     }
@@ -370,7 +400,7 @@ export class TasksComponent implements OnInit, OnDestroy {
   editTask(task: Task): void {
     this.editingTask = task;
     this.taskForm.patchValue({
-      name: task.title || task.name, // Handle both 'title' and 'name' fields
+      name: (task.title || task.name || ''), // Handle both 'title' and 'name' fields
       category: task.category || task.room || 'limpieza', // Use category or room as fallback
       points: task.points,
       interval: task.automation?.intervalType || task.intervalType || 'weekly',
@@ -381,7 +411,9 @@ export class TasksComponent implements OnInit, OnDestroy {
   }
 
   updateTask(): void {
-    if (this.taskForm.valid && this.editingTask && this.currentUser?.household?._id) {
+    const householdId = this.activeHousehold?._id;
+
+    if (this.taskForm.valid && this.editingTask && householdId) {
       const formValue = this.taskForm.value;
       const updateData: UpdateTaskData = {
         title: formValue.name, // Map 'name' to 'title'
@@ -398,8 +430,7 @@ export class TasksComponent implements OnInit, OnDestroy {
         },
         scheduledDate: formValue.startingDate ? new Date(formValue.startingDate).toISOString() : undefined
       };
-      const householdId = this.currentUser.household._id;
-      
+
       this.taskService.updateTask(householdId, this.editingTask._id!, updateData)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
@@ -418,15 +449,17 @@ export class TasksComponent implements OnInit, OnDestroy {
             console.error('Error updating task:', error);
           }
         });
+    } else if (!householdId) {
+      this.snackBar.open('No se encontró hogar. Por favor, únete a un hogar primero.', 'Cerrar', { duration: 5000 });
     } else {
       this.markFormGroupTouched(this.taskForm);
     }
   }
 
   deleteTask(task: Task): void {
-    if (confirm(`¿Estás seguro de que quieres eliminar "${task.name}"?`) && this.currentUser?.household?._id) {
-      const householdId = this.currentUser.household._id;
-      
+    const householdId = this.activeHousehold?._id;
+
+    if (confirm(`¿Estás seguro de que quieres eliminar "${(task.title || task.name || '')}"?`) && householdId) {
       this.taskService.deleteTask(householdId, task._id!)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
@@ -445,24 +478,108 @@ export class TasksComponent implements OnInit, OnDestroy {
   }
 
   completeTask(task: Task): void {
-    if (this.taskService.canCompleteTask(task) && this.currentUser?.household) {
-      this.completionService.completeTask(this.currentUser.household, {
+    if (!this.taskService.canCompleteTask(task)) {
+      this.snackBar.open('Esta tarea no puede completarse esta semana', 'Cerrar', { duration: 3000 });
+      return;
+    }
+    if (task.completed || task.ui?.processing) {
+      this.snackBar.open('Esta tarea ya está completada o en proceso', 'Cerrar', { duration: 3000 });
+      return;
+    }
+
+    // Prevent duplicate completion for same task today using local storage snapshot
+    try {
+      const store = JSON.parse(localStorage.getItem('recentCompletions') || '[]');
+      const today = new Date();
+      const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const end = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+      const hasToday = store.some((e: any) => e.taskId === task._id && new Date(e.at) >= start && new Date(e.at) <= end);
+      if (hasToday) {
+        this.snackBar.open('Tarea ya completada hoy', 'Cerrar', { duration: 3000 });
+        return;
+      }
+    } catch {}
+
+    const householdId = this.activeHousehold?._id;
+    if (!householdId) {
+      this.snackBar.open('No se encontró hogar. Únete a un hogar primero.', 'Cerrar', { duration: 3000 });
+      return;
+    }
+
+    if (this.taskService.canCompleteTask(task) && householdId) {
+      const prevCompleted = task.completed;
+      const prevCompletedAt = task.completedAt;
+      task.ui = { ...(task.ui || {}), processing: true };
+      task.completed = true;
+      this.applyFilters();
+
+      this.completionService.completeTask(householdId, {
         taskId: task._id!,
         notes: ''
       }).pipe(takeUntil(this.destroy$))
         .subscribe({
-          next: () => {
-            task.isCompleted = true;
+          next: (resp) => {
+            task.completedAt = new Date().toISOString();
+            try {
+              const store = JSON.parse(localStorage.getItem('recentCompletions') || '[]');
+              store.unshift({ taskId: task._id, completionId: resp?.data?._id, at: task.completedAt });
+              localStorage.setItem('recentCompletions', JSON.stringify(store.slice(0, 20)));
+            } catch {}
+            task.ui = { ...(task.ui || {}), processing: false };
             this.applyFilters();
             this.calculateStats();
-            this.snackBar.open(`¡Tarea "${task.name}" completada! +${task.points} puntos`, 'Cerrar', { duration: 3000 });
+            const ref = this.snackBar.open(`¡Tarea "${(task.title || task.name || '')}" completada! +${task.points} puntos`, 'Deshacer', { duration: 5000 });
+            ref.onAction().pipe(takeUntil(this.destroy$)).subscribe(() => {
+              const store = JSON.parse(localStorage.getItem('recentCompletions') || '[]');
+              const entry = store.find((e: any) => e.taskId === task._id);
+              task.ui = { ...(task.ui || {}), processing: true };
+              if (entry?.completionId) {
+                this.completionService.deleteCompletion(entry.completionId).subscribe({
+                  next: () => {
+                    task.completed = false;
+                    task.completedAt = undefined as any;
+                    task.ui = { ...(task.ui || {}), processing: false };
+                    this.applyFilters();
+                    this.calculateStats();
+                  },
+                  error: () => {
+                    task.ui = { ...(task.ui || {}), processing: false };
+                  }
+                });
+              } else {
+                task.completed = false;
+                task.completedAt = undefined as any;
+                task.ui = { ...(task.ui || {}), processing: false };
+                this.applyFilters();
+                this.calculateStats();
+              }
+            });
           },
           error: (error) => {
-            this.snackBar.open('Error al completar la tarea. Por favor, inténtalo de nuevo.', 'Cerrar', { duration: 3000 });
+            const msg = (error && (error.message || '')) || '';
+            if (msg.includes('ya completada') || msg.toLowerCase().includes('completada')) {
+              this.snackBar.open('Tarea ya completada hoy', 'Cerrar', { duration: 3000 });
+            } else {
+              this.snackBar.open('Error al completar la tarea. Por favor, inténtalo de nuevo.', 'Cerrar', { duration: 3000 });
+            }
+            task.completed = prevCompleted;
+            task.completedAt = prevCompletedAt;
+            task.ui = { ...(task.ui || {}), processing: false };
             console.error('Error completing task:', error);
+            this.applyFilters();
+            this.calculateStats();
           }
         });
     }
+  }
+
+  onCompleteClick(task: Task): void {
+    const important = (task as any).priority === 'high';
+    if (important) {
+      const confirmed = window.confirm('¿Confirmas marcar esta tarea importante como completada?');
+      if (!confirmed) return;
+    }
+    this.completeTask(task);
   }
 
   // UI helpers
@@ -473,7 +590,8 @@ export class TasksComponent implements OnInit, OnDestroy {
       category: 'limpieza',
       points: 10,
       interval: 'weekly',
-      startingDate: new Date()
+      startingDate: new Date(),
+      assignedTo: this.currentUser?._id || ''
     });
   }
 
@@ -515,23 +633,25 @@ export class TasksComponent implements OnInit, OnDestroy {
   }
 
   refresh(): void {
-    this.loadData();
+    if (this.activeHousehold) {
+      this.loadData(this.activeHousehold._id);
+    }
   }
 
   // Utility methods
   isTaskOverdue(task: Task): boolean {
     if (!task.dueDate) return false;
-    return new Date(task.dueDate) < new Date() && !task.isCompleted;
+    return new Date(task.dueDate) < new Date() && !task.completed;
   }
 
   getTaskStatusClass(task: Task): string {
-    if (task.isCompleted) return 'completed';
+    if (task.completed) return 'completed';
     if (this.isTaskOverdue(task)) return 'overdue';
     return 'pending';
   }
 
   getTaskStatusText(task: Task): string {
-    if (task.isCompleted) return 'Completado';
+    if (task.completed) return 'Completado';
     if (this.isTaskOverdue(task)) return 'Vencido';
     return 'Pendiente';
   }
@@ -560,6 +680,20 @@ export class TasksComponent implements OnInit, OnDestroy {
 
   trackByTaskId(index: number, task: Task): string {
     return task._id || '';
+  }
+
+  getUserName(userId: string): string {
+    if (!userId || !this.householdMembers) return 'Usuario Desconocido';
+
+    const user = this.householdMembers.find(member => member._id === userId);
+    if (!user) return 'Usuario Desconocido';
+
+    return user.username || user.name || 'Usuario Desconocido';
+  }
+
+  // Helper to consistently get the display name of a task
+  getTaskName(task: Task): string {
+    return (task.title || task.name || '').toString();
   }
 
   private markFormGroupTouched(formGroup: FormGroup): void {

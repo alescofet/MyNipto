@@ -17,7 +17,7 @@
       <div class="tab-content">
         <div class="settings-section">
           <h2>Información Personal</h2>
-          
+
           <form [formGroup]="profileForm" (ngSubmit)="updateProfile()" class="settings-form">
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
@@ -89,7 +89,7 @@
       <div class="tab-content">
         <div class="settings-section">
           <h2>Configuración del Hogar</h2>
-          
+
           <form [formGroup]="householdForm" (ngSubmit)="updateHouseholdSettings()" class="settings-form">
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
@@ -119,11 +119,11 @@
 
         <div class="settings-section">
           <h2>Configuración de Tareas</h2>
-          
-          <div class="form-row">
+
+          <div [formGroup]="householdForm" class="form-row">
             <mat-form-field appearance="outline" class="half-width">
               <mat-label>La Semana Comienza En</mat-label>
-              <mat-select formControlName="weekStartsOn" [formGroup]="householdForm">
+              <mat-select formControlName="weekStartsOn">
                 <mat-option *ngFor="let day of weekDays" [value]="day.value">
                   {{ day.label }}
                 </mat-option>
@@ -132,14 +132,14 @@
 
             <mat-form-field appearance="outline" class="half-width">
               <mat-label>Puntos Predeterminados de Tarea</mat-label>
-              <input matInput type="number" formControlName="defaultTaskPoints" min="1" max="100" [formGroup]="householdForm">
+              <input matInput type="number" formControlName="defaultTaskPoints" min="1" max="100">
             </mat-form-field>
           </div>
         </div>
 
         <div class="settings-section">
           <h2>Gestión de Invitaciones</h2>
-          
+
           <div class="invite-section" *ngIf="householdSettings">
             <div class="invite-code-section">
               <h3>Código de Invitación del Hogar</h3>
@@ -154,6 +154,9 @@
                 <mat-icon>refresh</mat-icon>
                 Generar Nuevo Código
               </button>
+              <p *ngIf="inviteStatus || inviteExpiresAt">
+                Estado: {{ inviteStatus || 'active' }} · Expira: {{ inviteExpiresAt ? (inviteExpiresAt | date:'short') : 'N/D' }}
+              </p>
             </div>
           </div>
         </div>
@@ -165,12 +168,12 @@
       <div class="tab-content">
         <div class="settings-section">
           <h2>Preferencias de Notificación</h2>
-          
-          <div class="notification-options">
-            <mat-checkbox formControlName="notifications" [formGroup]="profileForm">
+
+          <div [formGroup]="profileForm" class="notification-options">
+            <mat-checkbox formControlName="notifications">
               Habilitar notificaciones push
             </mat-checkbox>
-            <mat-checkbox formControlName="emailReminders" [formGroup]="profileForm">
+            <mat-checkbox formControlName="emailReminders">
               Recordatorios por correo para tareas
             </mat-checkbox>
           </div>
@@ -190,7 +193,7 @@
       <div class="tab-content">
         <div class="settings-section">
           <h2>Cambiar Contraseña</h2>
-          
+
           <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="settings-form">
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
@@ -233,7 +236,7 @@
 
         <div class="settings-section">
           <h2>Acciones de Cuenta</h2>
-          
+
           <div class="account-actions">
             <button mat-stroked-button color="warn" (click)="logout()">
               <mat-icon>logout</mat-icon>
@@ -247,9 +250,33 @@
     <!-- Members Tab -->
     <mat-tab label="Miembros" *ngIf="isAdmin()">
       <div class="tab-content">
+        <div class="settings-section" *ngIf="householdSettings">
+          <h2>Invitar al Hogar</h2>
+          <p>Comparte este código con la persona invitada para que lo pegue en el registro.</p>
+          <div class="invite-section">
+            <mat-form-field appearance="outline" class="invite-code-field">
+              <mat-label>Código de Invitación</mat-label>
+              <input matInput [value]="getInviteCodeValue()" readonly>
+              <button mat-icon-button matSuffix (click)="copyInviteCode()" matTooltip="Copiar código de invitación">
+                <mat-icon>content_copy</mat-icon>
+              </button>
+            </mat-form-field>
+            <div class="form-actions">
+              <button mat-raised-button color="accent" (click)="generateNewInviteCode()">
+                <mat-icon>vpn_key</mat-icon>
+                Generar Código
+              </button>
+              <button mat-raised-button color="primary" (click)="copyInviteLink()">
+                <mat-icon>link</mat-icon>
+                Copiar Enlace de Invitación
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div class="settings-section">
           <h2>Miembros del Hogar</h2>
-          
+
           <div class="members-list" *ngIf="getMembers().length > 0">
             <div class="member-card" *ngFor="let member of getMembers()">
               <div class="member-avatar">

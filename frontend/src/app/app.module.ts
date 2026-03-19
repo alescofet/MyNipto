@@ -1,67 +1,66 @@
-import { NgModule } from '@angular/core';
-import { BrowserModule } from '@angular/platform-browser';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
-import { ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 
-// Angular Material Modules
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatNativeDateModule } from '@angular/material/core';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatRadioModule } from '@angular/material/radio';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatTabsModule } from '@angular/material/tabs';
-import { MatTableModule } from '@angular/material/table';
-import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatSortModule } from '@angular/material/sort';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatListModule } from '@angular/material/list';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatBadgeModule } from '@angular/material/badge';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatExpansionModule } from '@angular/material/expansion';
-import { MatStepperModule } from '@angular/material/stepper';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
-
-import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
-
-// Components
-import { DashboardComponent } from './components/dashboard/dashboard.component';
-import { CalendarComponent } from './components/calendar/calendar.component';
-import { TasksComponent } from './components/tasks/tasks.component';
-import { HistoryComponent } from './components/history/history.component';
-import { StatsComponent } from './components/stats/stats.component';
-import { SettingsComponent } from './components/settings/settings.component';
-import { LoginComponent } from './components/login/login.component';
-import { SignupComponent } from './components/signup/signup.component';
-import { ConfirmDialogComponent } from './shared/confirm-dialog/confirm-dialog.component';
-
-// Services
-import { AuthService } from './services/auth.service';
-import { TaskService } from './services/task.service';
-import { HouseholdService } from './services/household.service';
-import { RewardService } from './services/reward.service';
-import { CompletionService } from './services/completion.service';
-
+import { AppRoutingModule } from './app-routing.module';
 // Guards
 import { AuthGuard } from './guards/auth.guard';
-import { GuestGuard } from './guards/guest.guard';
-
 // Interceptors
 import { AuthInterceptor } from './interceptors/auth.interceptor';
+// Services
+import { AuthService } from './services/auth.service';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+import { BrowserModule } from '@angular/platform-browser';
+import { CalendarComponent } from './components/calendar/calendar.component';
+import { CallbackComponent } from './components/callback/callback.component';
+import { CompletionService } from './services/completion.service';
+import { ConfirmDialogComponent } from './shared/confirm-dialog/confirm-dialog.component';
+// Components
+import { DashboardComponent } from './components/dashboard/dashboard.component';
+import { GuestGuard } from './guards/guest.guard';
+import { HistoryComponent } from './components/history/history.component';
+import { HouseholdService } from './services/household.service';
+import { HouseholdsComponent } from './components/households/households.component';
+import { LeaderboardComponent } from './components/leaderboard/leaderboard.component';
+import { LoginComponent } from './components/login/login.component';
+import { MatBadgeModule } from '@angular/material/badge';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDialogModule } from '@angular/material/dialog';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatListModule } from '@angular/material/list';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatNativeDateModule } from '@angular/material/core';
+import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatRadioModule } from '@angular/material/radio';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatSortModule } from '@angular/material/sort';
+import { MatStepperModule } from '@angular/material/stepper';
+import { MatTableModule } from '@angular/material/table';
+import { MatTabsModule } from '@angular/material/tabs';
+// Angular Material Modules
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { NgModule } from '@angular/core';
+import { RewardService } from './services/reward.service';
+import { RewardsComponent } from './components/rewards/rewards.component';
+import { SettingsComponent } from './components/settings/settings.component';
+import { SignupComponent } from './components/signup/signup.component';
+import { StatsComponent } from './components/stats/stats.component';
+import { TaskService } from './services/task.service';
+import { TasksComponent } from './components/tasks/tasks.component';
 
 @NgModule({
   declarations: [
@@ -74,7 +73,11 @@ import { AuthInterceptor } from './interceptors/auth.interceptor';
     SettingsComponent,
     LoginComponent,
     SignupComponent,
-    ConfirmDialogComponent
+    ConfirmDialogComponent,
+    RewardsComponent,
+    LeaderboardComponent,
+    CallbackComponent,
+    HouseholdsComponent
   ],
   imports: [
     BrowserModule,

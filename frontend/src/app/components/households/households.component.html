@@ -1,0 +1,46 @@
+<div class="households-container">
+  <h1>Mis Hogares</h1>
+  <div class="actions" *ngIf="!loading">
+    <button mat-raised-button color="primary" (click)="createHousehold()">Crear Hogar</button>
+    <div class="join-box">
+      <mat-form-field appearance="outline">
+        <mat-label>Código de invitación</mat-label>
+        <input matInput [(ngModel)]="inviteCode" placeholder="Introduce el código">
+      </mat-form-field>
+      <button mat-stroked-button color="accent" (click)="joinWithCode()">Unirse</button>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="loading">Cargando...</div>
+
+  <div *ngIf="error" class="error">{{ error }}</div>
+
+  <div class="empty-state" *ngIf="!loading && !error && households.length === 0">
+    <p>No perteneces a ningún hogar. Crea uno nuevo o únete con un código.</p>
+  </div>
+
+  <div class="households-grid" *ngIf="!loading && !error">
+    <div class="household-card" *ngFor="let household of households" (click)="selectHousehold(household._id)">
+      <h2>{{ household.name }}</h2>
+      <p>{{ household.description || 'Sin descripción' }}</p>
+      <div class="members-count">
+        {{ household.members.length }} miembros
+      </div>
+      <div class="invite-preview">
+        <span class="invite-label">Código:</span>
+        <span class="invite-value">{{ household.inviteCode || 'No generado' }}</span>
+        <button mat-icon-button (click)="copyHouseholdInviteCode(household.inviteCode, $event)" matTooltip="Copiar código">
+          <mat-icon>content_copy</mat-icon>
+        </button>
+      </div>
+      <button mat-stroked-button color="primary" (click)="openHouseholdSettings(household._id, $event)">
+        Invitar Miembros
+      </button>
+    </div>
+
+    <div class="household-card create-card" (click)="createHousehold()">
+      <mat-icon>add</mat-icon>
+      <h2>Crear Hogar</h2>
+    </div>
+  </div>
+</div>

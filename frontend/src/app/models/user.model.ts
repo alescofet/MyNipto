@@ -1,16 +1,14 @@
-export interface Household {
-  _id: string;
-  name: string;
-  members?: User[];
-}
+import { Household } from './household.model';
 
 export interface User {
   _id: string;
   name: string;
   email: string;
-  households: string[];
-  household?: string | Household;
+  username?: string;
+  avatar?: string;
+  households: Household[] | string[]; // Can be populated or just IDs
   currentHousehold?: string;
+  totalPoints?: number;
   createdAt?: Date;
   updatedAt?: Date;
 }

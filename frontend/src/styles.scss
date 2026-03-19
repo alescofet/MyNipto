@@ -32,3 +32,33 @@ $theme: mat-light-theme((
 /* Global styles */
 html, body { height: 100%; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+
+/* Design Tokens */
+:root {
+  --color-primary: #1976d2; /* Material Blue 700 - consistente con la app */
+  --color-accent: #ff4081;  /* Material Pink A200 */
+  
+  /* App Settings palette (dark, no puro #000) */
+  --settings-bg-start: #0f172a; /* slate-900 */
+  --settings-bg-end: #1f2937;   /* gray-800 */
+  --settings-surface: #1b2332;  /* dark navy surface */
+  --settings-surface-alt: #222b3b; /* slightly lighter surface */
+  --settings-text-primary: #e6edf3; /* light text, >= 4.5:1 contrast */
+  --settings-text-secondary: #a3b2c2; /* muted light text */
+  --settings-border: rgba(230, 237, 243, 0.12);
+}
+
+/* Theme overrides via body class */
+body.light-theme {
+  --settings-bg-start: #eef2ff; /* indigo-50 */
+  --settings-bg-end: #e0e7ff;   /* indigo-100 */
+  --settings-surface: #ffffff;
+  --settings-surface-alt: #f8fafc;
+  --settings-text-primary: #1f2937; /* gray-800 */
+  --settings-text-secondary: #4b5563; /* gray-600 */
+  --settings-border: rgba(0, 0, 0, 0.08);
+}
+
+body.dark-theme {
+  --color-primary: #1976d2;
+}

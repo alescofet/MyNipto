@@ -18,16 +18,24 @@ export interface Task {
   automation?: {
     intervalType: 'daily' | 'weekly' | 'monthly';
     intervalValue: number;
+    nextDueDate?: string; // Add nextDueDate to automation
   };
   scheduledDate?: string; // Add scheduledDate property
   dueDate?: string; // Add dueDate property
   intervalType?: 'daily' | 'weekly' | 'monthly'; // Add for compatibility
   intervalValue?: number; // Add for compatibility
-  isCompleted: boolean;
+  completed: boolean;
   completedAt?: string;
-  completedBy?: string;
+  completedBy?: {
+    _id: string;
+    username?: string;
+    avatar?: string;
+  } | null;
   createdAt: string;
   updatedAt: string;
+  ui?: {
+    processing?: boolean;
+  };
 }
 
 export interface TaskCompletion {

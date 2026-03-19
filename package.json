@@ -4,12 +4,9 @@
   "description": "MyNipto - Household Task Tracking Application",
   "main": "index.js",
   "scripts": {
-    "backend": "cd backend && npm run start",
     "frontend": "cd frontend && ng serve",
-    "build:backend": "cd backend && npm run build",
     "build:frontend": "cd frontend && ng build",
-    "start:backend": "cd backend && npm start",
-    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install && cd ../mobile && npm install",
+    "install:all": "npm install && cd frontend && npm install && cd ../mobile && npm install",
     "build:mobile": "node build-mobile.js",
     "mobile:prepare": "cd mobile && cordova prepare",
     "mobile:build": "npm run build:mobile && cd mobile && cordova build",
@@ -24,8 +21,6 @@
     "tasks",
     "tracking",
     "angular",
-    "nodejs",
-    "mongodb",
     "cordova"
   ],
   "author": "",

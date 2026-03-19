@@ -14,14 +14,15 @@ This guide will help you create a test household with Alex and Nicol as members.
 If you don't have a household yet:
 
 1. Go to the **Signup** page
-2. Choose "Create New Household" option
-3. Fill in the form:
+2. Fill in the form:
    - **Name**: Test User
    - **Email**: test@example.com
    - **Password**: password123
    - **Confirm Password**: password123
-   - **Household Name**: Test Household
-4. Click "Sign Up"
+   - (Optional) **Household Name**
+3. Click "Sign Up"
+
+La API externa crea automáticamente un household por defecto para el nuevo usuario (owner). Si prefieres unirte a un household existente durante signup, proporciona el invite code.
 
 ## Step 3: Get the Invite Code
 
@@ -76,7 +77,7 @@ If the above accounts already exist, you can use these credentials to log in:
 
 - If you get "email already exists" errors, the accounts are already created - just use the login credentials above
 - If the invite code doesn't work, generate a new one from Settings → Household → "Generate New Code"
-- Make sure both frontend (http://localhost:4200) and backend (http://localhost:3000) are running
+- Asegúrate de tener el frontend en http://localhost:4200 y conectividad a la API externa
 
 ## Testing Tasks
 

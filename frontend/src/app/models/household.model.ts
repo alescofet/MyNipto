@@ -2,10 +2,23 @@ export interface Household {
   _id: string;
   name: string;
   description?: string;
-  members: string[]; // Array of user IDs
-  createdBy: string;
-  createdAt: Date;
-  updatedAt: Date;
+  owner: string;
+  members: HouseholdMember[];
+  inviteCode: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HouseholdMember {
+  user: {
+    _id: string;
+    username: string;
+    email: string;
+    avatar?: string;
+  };
+  role: 'owner' | 'admin' | 'member';
+  joinedAt: string;
+  points?: number; // Optional, sometimes returned
 }
 
 export interface CreateHouseholdData {
@@ -18,6 +31,6 @@ export interface UpdateHouseholdData {
   description?: string;
 }
 
-export interface JoinHouseholdData {
-  inviteCode: string;
+export interface UpdateMemberRoleData {
+  role: 'admin' | 'member';
 }

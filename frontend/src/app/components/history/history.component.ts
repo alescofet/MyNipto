@@ -1,9 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
-import { TaskService } from '../../services/task.service';
+
 import { AuthService } from '../../services/auth.service';
-import { UserService } from '../../services/user.service';
+import { CompletionService } from '../../services/completion.service';
+import { HouseholdService } from '../../services/household.service';
 import { Router } from '@angular/router';
+import { TaskService } from '../../services/task.service';
+import { UserService } from '../../services/user.service';
 import { forkJoin } from 'rxjs';
 
 interface HistoryFilter {
@@ -34,7 +37,7 @@ export class HistoryComponent implements OnInit {
   filteredTasks: any[] = [];
   householdMembers: any[] = [];
   availableEmojis: string[] = [];
-  
+
   filterForm: FormGroup;
   stats: HistoryStats = {
     totalCompleted: 0,
@@ -44,29 +47,31 @@ export class HistoryComponent implements OnInit {
     pointsByUser: {},
     completionsByEmoji: {}
   };
-  
+
   loading = false;
   error: string | null = null;
-  
+
   // Make Object available in template
   Object = Object;
-  
+
   // View options
   viewMode: 'list' | 'timeline' = 'list';
   sortBy: 'date' | 'points' | 'user' = 'date';
   sortDirection: 'asc' | 'desc' = 'desc';
-  
+
   // Pagination
   pageSize = 20;
   currentPage = 0;
   totalPages = 0;
-  
+
   constructor(
     private taskService: TaskService,
+    private completionService: CompletionService,
     private authService: AuthService,
     private userService: UserService,
     private router: Router,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private householdService: HouseholdService
   ) {
     this.filterForm = this.fb.group({
       dateFrom: [''],
@@ -88,21 +93,37 @@ export class HistoryComponent implements OnInit {
     this.error = null;
 
     const user = this.authService.getCurrentUserValue();
-    if (!user || !user.household) {
-      this.error = 'Usuario no encontrado o no es parte de un hogar';
+    const activeHousehold = this.householdService.getActiveHouseholdValue();
+
+    if (!user || !activeHousehold) {
+      this.error = 'Usuario no encontrado o no es parte de un hogar activo';
       this.loading = false;
       return;
     }
 
-    const householdId = typeof user.household === 'string' ? user.household : user.household._id;
+    const householdId = activeHousehold._id;
 
     forkJoin({
-      completedTasks: this.taskService.getTasks(householdId, { status: 'completed' }),
+      completions: this.completionService.getCompletions(householdId, { limit: 200 }),
       householdMembers: this.userService.getHouseholdMembers(householdId)
     }).subscribe({
       next: (data) => {
-        this.completedTasks = data.completedTasks?.data || [];
-        this.householdMembers = data.householdMembers?.data || [];
+        const rawCompletions = (data.completions as any)?.data?.completions
+          || (data.completions as any)?.data
+          || (data.completions as any)
+          || [];
+
+        this.completedTasks = rawCompletions.map((c: any) => ({
+          name: c.task?.title || '',
+          emoji: c.task?.emoji || '',
+          assignedTo: c.completedBy || c.user || null,
+          points: c.pointsEarned || c.task?.points || 0,
+          completedAt: c.completedAt,
+          status: 'completed',
+          description: ''
+        }));
+
+        this.householdMembers = (data.householdMembers as any)?.data || [];
         this.extractAvailableEmojis();
         this.applyFilters();
         this.calculateStats();
@@ -140,7 +161,7 @@ export class HistoryComponent implements OnInit {
     // Date range filter
     if (filters.dateFrom) {
       const fromDate = new Date(filters.dateFrom);
-      filtered = filtered.filter(task => 
+      filtered = filtered.filter(task =>
         new Date(task.completedAt) >= fromDate
       );
     }
@@ -148,7 +169,7 @@ export class HistoryComponent implements OnInit {
     if (filters.dateTo) {
       const toDate = new Date(filters.dateTo);
       toDate.setHours(23, 59, 59, 999); // End of day
-      filtered = filtered.filter(task => 
+      filtered = filtered.filter(task =>
         new Date(task.completedAt) <= toDate
       );
     }
@@ -171,7 +192,7 @@ export class HistoryComponent implements OnInit {
     // Search filter
     if (filters.search) {
       const searchTerm = filters.search.toLowerCase();
-      filtered = filtered.filter(task => 
+      filtered = filtered.filter(task =>
         task.name.toLowerCase().includes(searchTerm) ||
         (task.description && task.description.toLowerCase().includes(searchTerm))
       );
@@ -179,7 +200,7 @@ export class HistoryComponent implements OnInit {
 
     // Apply sorting
     this.sortTasks(filtered);
-    
+
     this.filteredTasks = filtered;
     this.updatePagination();
   }
@@ -187,7 +208,7 @@ export class HistoryComponent implements OnInit {
   private sortTasks(tasks: any[]): void {
     tasks.sort((a, b) => {
       let comparison = 0;
-      
+
       switch (this.sortBy) {
         case 'date':
           comparison = new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime();
@@ -201,7 +222,7 @@ export class HistoryComponent implements OnInit {
           comparison = userA.localeCompare(userB);
           break;
       }
-      
+
       return this.sortDirection === 'desc' ? -comparison : comparison;
     });
   }
@@ -218,21 +239,21 @@ export class HistoryComponent implements OnInit {
 
     this.filteredTasks.forEach(task => {
       stats.totalPoints += task.points || 0;
-      
+
       // Count by user
       const userId = task.assignedTo?._id;
       if (userId) {
         stats.completionsByUser[userId] = (stats.completionsByUser[userId] || 0) + 1;
         stats.pointsByUser[userId] = (stats.pointsByUser[userId] || 0) + (task.points || 0);
       }
-      
+
       // Count by emoji
       if (task.emoji) {
         stats.completionsByEmoji[task.emoji] = (stats.completionsByEmoji[task.emoji] || 0) + 1;
       }
     });
 
-    stats.averagePoints = stats.totalCompleted > 0 ? 
+    stats.averagePoints = stats.totalCompleted > 0 ?
       Math.round(stats.totalPoints / stats.totalCompleted * 100) / 100 : 0;
 
     this.stats = stats;
@@ -332,7 +353,7 @@ export class HistoryComponent implements OnInit {
     const headers = Object.keys(exportData[0] || {});
     const csvContent = [
       headers.join(','),
-      ...exportData.map(row => 
+      ...exportData.map(row =>
         headers.map(header => `"${row[header as keyof typeof row] || ''}"`).join(',')
       )
     ].join('\n');
@@ -352,10 +373,10 @@ export class HistoryComponent implements OnInit {
   }
 
   navigateToTasks(): void {
-    this.router.navigate(['/tasks']);
+    this.router.navigate(['/app/tasks']);
   }
 
   navigateToDashboard(): void {
-    this.router.navigate(['/dashboard']);
+    this.router.navigate(['/app']);
   }
 }

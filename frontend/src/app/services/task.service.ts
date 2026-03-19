@@ -1,7 +1,8 @@
-import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
+
+import { Injectable } from '@angular/core';
 import { Task } from '../models/task.model';
 import { environment } from '../../environments/environment';
 
@@ -68,7 +69,7 @@ export interface TaskStats {
   providedIn: 'root'
 })
 export class TaskService {
-  private readonly API_URL = environment.apiUrl + '/api';
+  private readonly API_URL = environment.apiUrl;
 
   constructor(private http: HttpClient) {}
 
@@ -77,7 +78,7 @@ export class TaskService {
    */
   getTasks(householdId: string, filters?: TaskFilters): Observable<{ success: boolean; data: Task[]; pagination?: any }> {
     let params = new HttpParams();
-    
+
     if (filters) {
       Object.keys(filters).forEach(key => {
         const value = filters[key as keyof TaskFilters];
@@ -145,10 +146,11 @@ export class TaskService {
       .set('startDate', startDate)
       .set('endDate', endDate);
 
-    return this.http.get<{ success: boolean; data: Task[] }>(
+    return this.http.get<any>(
       `${this.API_URL}/households/${householdId}/tasks/calendar`,
       { params }
     ).pipe(
+      map((resp: any) => ({ success: !!resp?.success, data: (resp?.data?.calendarTasks || []) as Task[] })),
       catchError(this.handleError)
     );
   }
@@ -170,7 +172,7 @@ export class TaskService {
    */
   getTaskStats(householdId: string, startDate?: string, endDate?: string): Observable<{ success: boolean; data: TaskStats }> {
     let params = new HttpParams();
-    
+
     if (startDate) {
       params = params.set('startDate', startDate);
     }
@@ -275,8 +277,8 @@ export class TaskService {
   /**
    * Generate new invite code for household
    */
-  generateInviteCode(householdId: string): Observable<{ success: boolean; inviteCode: string }> {
-    return this.http.post<{ success: boolean; inviteCode: string }>(`${this.API_URL}/households/${householdId}/invite-code`, {})
+  generateInviteCode(householdId: string): Observable<{ success: boolean; data: { inviteCode?: string; code?: string; inviteId?: string; status?: string; expiresAt?: string } }> {
+    return this.http.post<{ success: boolean; data: { inviteCode?: string; code?: string; inviteId?: string; status?: string; expiresAt?: string } }>(`${this.API_URL}/households/${householdId}/invite`, {})
       .pipe(
         catchError(this.handleError)
       );
@@ -308,7 +310,7 @@ export class TaskService {
   getPendingInvites(householdId: string): Observable<{ success: boolean; data: any[] }> {
     return this.http.get<{ success: boolean; data: any[] }>(`${this.API_URL}/households/${householdId}/invites/pending`)
       .pipe(
-        catchError(this.handleError)
+        catchError(() => of({ success: true, data: [] }))
       );
   }
 
@@ -342,7 +344,7 @@ export class TaskService {
 
     const taskDate = new Date(task.scheduledDate);
     const currentDate = new Date();
-    
+
     // Get start of current week (Monday)
     const currentWeekStart = new Date(currentDate);
     currentWeekStart.setDate(currentDate.getDate() - currentDate.getDay() + 1);

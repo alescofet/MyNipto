@@ -1,9 +1,11 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
-import { TaskService } from '../../services/task.service';
+
 import { AuthService } from '../../services/auth.service';
-import { UserService } from '../../services/user.service';
+import { HouseholdService } from '../../services/household.service';
 import { Router } from '@angular/router';
+import { TaskService } from '../../services/task.service';
+import { UserService } from '../../services/user.service';
 import { forkJoin } from 'rxjs';
 
 interface StatsFilter {
@@ -62,34 +64,35 @@ export class StatsComponent implements OnInit {
     completionTrends: [],
     emojiStats: []
   };
-  
+
   householdMembers: any[] = [];
   tasks: any[] = [];
   completedTasks: any[] = [];
-  
+
   filterForm: FormGroup;
   loading = false;
   error: string | null = null;
-  
+
   // Chart data
   userComparisonData: any[] = [];
   completionTrendData: any[] = [];
   emojiDistributionData: any[] = [];
   weeklyProgressData: any[] = [];
-  
+
   // View options
   selectedView: number = 0; // 0: overview, 1: users, 2: trends, 3: emojis
   selectedUser: string | null = null;
-  
+
   // Make Math available in template
   Math = Math;
-  
+
   constructor(
     private taskService: TaskService,
     private authService: AuthService,
     private userService: UserService,
     private router: Router,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private householdService: HouseholdService
   ) {
     this.filterForm = this.fb.group({
       period: ['month'],
@@ -108,13 +111,15 @@ export class StatsComponent implements OnInit {
     this.error = null;
 
     const user = this.authService.getCurrentUserValue();
-    if (!user || !user.household) {
-      this.error = 'Usuario no encontrado o no pertenece a un hogar';
+    const activeHousehold = this.householdService.getActiveHouseholdValue();
+
+    if (!user || !activeHousehold) {
+      this.error = 'Usuario no encontrado o no pertenece a un hogar activo';
       this.loading = false;
       return;
     }
 
-    const householdId = typeof user.household === 'string' ? user.household : user.household._id;
+    const householdId = activeHousehold._id;
     forkJoin({
       tasks: this.taskService.getTasks(householdId),
       completedTasks: this.taskService.getTasks(householdId, { status: 'completed' }),
@@ -152,22 +157,22 @@ export class StatsComponent implements OnInit {
     this.userStats = this.householdMembers.map(member => {
       const userTasks = filteredTasks.filter(task => task.assignedTo?._id === member._id);
       const userCompletedTasks = filteredCompletedTasks.filter(task => task.assignedTo?._id === member._id);
-      
+
       const totalPoints = userCompletedTasks.reduce((sum, task) => sum + (task.points || 0), 0);
-      const completionRate = userTasks.length > 0 ? 
+      const completionRate = userTasks.length > 0 ?
         (userCompletedTasks.length / userTasks.length) * 100 : 0;
-      
+
       const tasksByEmoji = this.groupByEmoji(userCompletedTasks, 'count');
       const pointsByEmoji = this.groupByEmoji(userCompletedTasks, 'points');
       const favoriteEmoji = this.getMostFrequentEmoji(tasksByEmoji);
-      
+
       return {
         userId: member._id,
         name: member.name,
         totalTasks: userTasks.length,
         completedTasks: userCompletedTasks.length,
         totalPoints,
-        averagePoints: userCompletedTasks.length > 0 ? 
+        averagePoints: userCompletedTasks.length > 0 ?
           Math.round(totalPoints / userCompletedTasks.length * 100) / 100 : 0,
         completionRate: Math.round(completionRate * 100) / 100,
         streak: this.calculateStreak(member._id, filteredCompletedTasks),
@@ -184,7 +189,7 @@ export class StatsComponent implements OnInit {
       totalTasks: filteredTasks.length,
       completedTasks: filteredCompletedTasks.length,
       totalPoints: filteredCompletedTasks.reduce((sum, task) => sum + (task.points || 0), 0),
-      averageCompletionRate: this.userStats.length > 0 ? 
+      averageCompletionRate: this.userStats.length > 0 ?
         this.userStats.reduce((sum, user) => sum + user.completionRate, 0) / this.userStats.length : 0,
       mostActiveUser: this.getMostActiveUser(),
       mostProductiveDay: this.getMostProductiveDay(filteredCompletedTasks),
@@ -234,7 +239,7 @@ export class StatsComponent implements OnInit {
 
   private groupByEmoji(tasks: any[], type: 'count' | 'points'): { [key: string]: number } {
     const grouped: { [key: string]: number } = {};
-    
+
     tasks.forEach(task => {
       if (task.emoji) {
         if (!grouped[task.emoji]) {
@@ -243,21 +248,21 @@ export class StatsComponent implements OnInit {
         grouped[task.emoji] += type === 'count' ? 1 : (task.points || 0);
       }
     });
-    
+
     return grouped;
   }
 
   private getMostFrequentEmoji(emojiCounts: { [key: string]: number }): string {
     let maxCount = 0;
     let mostFrequent = '';
-    
+
     Object.entries(emojiCounts).forEach(([emoji, count]) => {
       if (count > maxCount) {
         maxCount = count;
         mostFrequent = emoji;
       }
     });
-    
+
     return mostFrequent;
   }
 
@@ -265,93 +270,93 @@ export class StatsComponent implements OnInit {
     const userTasks = completedTasks
       .filter(task => task.assignedTo === userId)
       .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime());
-    
+
     let streak = 0;
     let currentDate = new Date();
     currentDate.setHours(0, 0, 0, 0);
-    
+
     for (const task of userTasks) {
       const taskDate = new Date(task.completedAt);
       taskDate.setHours(0, 0, 0, 0);
-      
+
       const daysDiff = Math.floor((currentDate.getTime() - taskDate.getTime()) / (1000 * 60 * 60 * 24));
-      
+
       if (daysDiff === streak) {
         streak++;
       } else if (daysDiff > streak) {
         break;
       }
     }
-    
+
     return streak;
   }
 
   private calculateWeeklyProgress(userId: string, completedTasks: any[]): number[] {
     const progress = new Array(7).fill(0);
     const now = new Date();
-    
+
     completedTasks
       .filter(task => task.assignedTo === userId)
       .forEach(task => {
         const taskDate = new Date(task.completedAt);
         const daysDiff = Math.floor((now.getTime() - taskDate.getTime()) / (1000 * 60 * 60 * 24));
-        
+
         if (daysDiff >= 0 && daysDiff < 7) {
           progress[6 - daysDiff]++;
         }
       });
-    
+
     return progress;
   }
 
   private calculateMonthlyProgress(userId: string, completedTasks: any[]): number[] {
     const progress = new Array(30).fill(0);
     const now = new Date();
-    
+
     completedTasks
       .filter(task => task.assignedTo === userId)
       .forEach(task => {
         const taskDate = new Date(task.completedAt);
         const daysDiff = Math.floor((now.getTime() - taskDate.getTime()) / (1000 * 60 * 60 * 24));
-        
+
         if (daysDiff >= 0 && daysDiff < 30) {
           progress[29 - daysDiff]++;
         }
       });
-    
+
     return progress;
   }
 
   private getMostActiveUser(): string {
     if (this.userStats.length === 0) return '';
-    
-    const mostActive = this.userStats.reduce((prev, current) => 
+
+    const mostActive = this.userStats.reduce((prev, current) =>
       current.completedTasks > prev.completedTasks ? current : prev
     );
-    
+
     return mostActive.name;
   }
 
   private getMostProductiveDay(completedTasks: any[]): string {
     const dayCount: { [key: string]: number } = {};
     const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-    
+
     completedTasks.forEach(task => {
       const day = new Date(task.completedAt).getDay();
       const dayName = days[day];
       dayCount[dayName] = (dayCount[dayName] || 0) + 1;
     });
-    
+
     let maxCount = 0;
     let mostProductive = '';
-    
+
     Object.entries(dayCount).forEach(([day, count]) => {
       if (count > maxCount) {
         maxCount = count;
         mostProductive = day;
       }
     });
-    
+
     return mostProductive;
   }
 
@@ -362,27 +367,27 @@ export class StatsComponent implements OnInit {
 
   private calculateTaskDistribution(): { [key: string]: number } {
     const distribution: { [key: string]: number } = {};
-    
+
     this.userStats.forEach(user => {
       distribution[user.name] = user.completedTasks;
     });
-    
+
     return distribution;
   }
 
   private calculatePointDistribution(): { [key: string]: number } {
     const distribution: { [key: string]: number } = {};
-    
+
     this.userStats.forEach(user => {
       distribution[user.name] = user.totalPoints;
     });
-    
+
     return distribution;
   }
 
   private calculateCompletionTrends(allTasks: any[], completedTasks: any[]): { date: string; completed: number; total: number }[] {
     const trends: { [key: string]: { completed: number; total: number } } = {};
-    
+
     // Group by date
     allTasks.forEach(task => {
       const date = new Date(task.createdAt || task.dueDate).toISOString().split('T')[0];
@@ -391,14 +396,14 @@ export class StatsComponent implements OnInit {
       }
       trends[date].total++;
     });
-    
+
     completedTasks.forEach(task => {
       const date = new Date(task.completedAt).toISOString().split('T')[0];
       if (trends[date]) {
         trends[date].completed++;
       }
     });
-    
+
     return Object.entries(trends)
       .map(([date, data]) => ({ date, ...data }))
       .sort((a, b) => a.date.localeCompare(b.date));
@@ -406,7 +411,7 @@ export class StatsComponent implements OnInit {
 
   private calculateEmojiStats(completedTasks: any[]): { emoji: string; count: number; points: number }[] {
     const emojiData: { [key: string]: { count: number; points: number } } = {};
-    
+
     completedTasks.forEach(task => {
       if (task.emoji) {
         if (!emojiData[task.emoji]) {
@@ -416,7 +421,7 @@ export class StatsComponent implements OnInit {
         emojiData[task.emoji].points += task.points || 0;
       }
     });
-    
+
     return Object.entries(emojiData)
       .map(([emoji, data]) => ({ emoji, ...data }))
       .sort((a, b) => b.count - a.count);
@@ -507,10 +512,10 @@ export class StatsComponent implements OnInit {
   }
 
   navigateToDashboard(): void {
-    this.router.navigate(['/dashboard']);
+    this.router.navigate(['/app']);
   }
 
   navigateToTasks(): void {
-    this.router.navigate(['/tasks']);
+    this.router.navigate(['/app/tasks']);
   }
 }

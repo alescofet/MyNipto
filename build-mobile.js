@@ -14,7 +14,7 @@ try {
   
   // Step 2: Copy built files to Cordova www directory
   console.log('📱 Copying files to Cordova www directory...');
-  const sourceDir = path.join(__dirname, 'frontend', 'dist', 'frontend');
+  const sourceDir = path.join(__dirname, 'frontend', 'dist', 'mynipto-frontend');
   const targetDir = path.join(__dirname, 'mobile', 'www');
   
   // Clear existing www directory (except cordova.js)
@@ -33,7 +33,35 @@ try {
   }
   
   // Copy new files
-  execSync(`cp -r "${sourceDir}"/* "${targetDir}"/`, { stdio: 'inherit' });
+  // execSync(`cp -r "${sourceDir}"/* "${targetDir}"/`, { stdio: 'inherit' });
+  
+  // Custom recursive copy function
+  function copyRecursiveSync(src, dest) {
+    const exists = fs.existsSync(src);
+    const stats = exists && fs.statSync(src);
+    const isDirectory = exists && stats.isDirectory();
+    
+    if (isDirectory) {
+      if (!fs.existsSync(dest)) {
+        fs.mkdirSync(dest);
+      }
+      
+      fs.readdirSync(src).forEach(childItemName => {
+        copyRecursiveSync(path.join(src, childItemName), path.join(dest, childItemName));
+      });
+    } else {
+      fs.copyFileSync(src, dest);
+    }
+  }
+
+  // Copy contents of sourceDir to targetDir
+  if (fs.existsSync(sourceDir)) {
+    fs.readdirSync(sourceDir).forEach(file => {
+       copyRecursiveSync(path.join(sourceDir, file), path.join(targetDir, file));
+    });
+  } else {
+      throw new Error(`Source directory not found: ${sourceDir}`);
+  }
   
   // Step 3: Update index.html for Cordova
   console.log('🔧 Updating index.html for Cordova...');

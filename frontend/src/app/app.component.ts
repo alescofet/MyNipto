@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService } from './services/auth.service';
+import { HouseholdService, Household } from './services/household.service';
 import { Router } from '@angular/router';
 
 @Component({
@@ -13,17 +14,22 @@ export class AppComponent implements OnInit {
   isAuthenticated$: Observable<boolean>;
   currentUser$: Observable<any>;
   isLoading$: Observable<boolean>;
+  activeHousehold$: Observable<Household | null>;
 
   constructor(
     private authService: AuthService,
+    private householdService: HouseholdService,
     private router: Router
   ) {
+    console.log('App - *** APP COMPONENT CONSTRUCTOR CALLED ***');
     this.isAuthenticated$ = this.authService.isAuthenticated$;
     this.currentUser$ = this.authService.currentUser$;
     this.isLoading$ = this.authService.isLoading$;
+    this.activeHousehold$ = this.householdService.activeHousehold$;
   }
 
   ngOnInit(): void {
+    console.log('App - *** APP COMPONENT ngOnInit CALLED ***');
     // Initialize authentication state
     this.authService.initializeAuth();
   }

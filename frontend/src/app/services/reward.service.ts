@@ -1,75 +1,16 @@
+import { CreateRewardData, Reward, RewardStats, UpdateRewardData } from '../models/reward.model';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 
 import { Injectable } from '@angular/core';
 import { catchError } from 'rxjs/operators';
-
-export interface Reward {
-  _id: string;
-  title: string;
-  description?: string;
-  emoji: string;
-  household: string;
-  triggeredBy: {
-    _id: string;
-    username: string;
-    email: string;
-  };
-  awardedTo: {
-    _id: string;
-    username: string;
-    email: string;
-  };
-  week: string;
-  pointDifference: number;
-  isAutomatic: boolean;
-  isClaimed: boolean;
-  claimedAt?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CreateRewardData {
-  title: string;
-  description?: string;
-  emoji: string;
-  awardedTo: string;
-}
-
-export interface UpdateRewardData {
-  title?: string;
-  description?: string;
-  emoji?: string;
-}
-
-export interface RewardStats {
-  total: number;
-  claimed: number;
-  unclaimed: number;
-  automatic: number;
-  manual: number;
-  byUser: {
-    [userId: string]: {
-      username: string;
-      total: number;
-      claimed: number;
-      unclaimed: number;
-    };
-  };
-  byWeek: {
-    [week: string]: {
-      total: number;
-      claimed: number;
-      pointDifference: number;
-    };
-  };
-}
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class RewardService {
-  private readonly API_URL = 'http://localhost:3000/api';
+  private readonly API_URL = environment.apiUrl;
 
   constructor(private http: HttpClient) {}
 
@@ -131,10 +72,30 @@ export class RewardService {
   }
 
   /**
-   * Claim a reward
+   * Claim a reward (legacy; API supports accept/decline)
    */
   claimReward(rewardId: string): Observable<{ success: boolean; data: Reward }> {
     return this.http.put<{ success: boolean; data: Reward }>(`${this.API_URL}/rewards/${rewardId}/claim`, {})
+      .pipe(
+        catchError(this.handleError)
+      );
+  }
+
+  /**
+   * Accept reward (loser acknowledges)
+   */
+  acceptReward(rewardId: string): Observable<{ success: boolean; data: Reward }> {
+    return this.http.post<{ success: boolean; data: Reward }>(`${this.API_URL}/rewards/${rewardId}/accept`, {})
+      .pipe(
+        catchError(this.handleError)
+      );
+  }
+
+  /**
+   * Decline reward
+   */
+  declineReward(rewardId: string, reason?: string): Observable<{ success: boolean; data: Reward }> {
+    return this.http.post<{ success: boolean; data: Reward }>(`${this.API_URL}/rewards/${rewardId}/decline`, { reason })
       .pipe(
         catchError(this.handleError)
       );
@@ -277,21 +238,27 @@ export class RewardService {
    * Check if reward can be modified (only manual rewards)
    */
   canModifyReward(reward: Reward): boolean {
-    return !reward.isAutomatic;
+    return reward.type !== 'automatic';
   }
 
   /**
    * Get reward type display text
    */
   getRewardTypeText(reward: Reward): string {
-    return reward.isAutomatic ? 'Automática' : 'Manual';
+    return reward.type === 'automatic' ? 'Automática' : 'Manual';
   }
 
   /**
    * Get reward status display text
    */
   getRewardStatusText(reward: Reward): string {
-    return reward.isClaimed ? 'Reclamada' : 'Sin reclamar';
+    switch (reward.status) {
+      case 'pending': return 'Pendiente';
+      case 'accepted': return 'Aceptada';
+      case 'completed': return 'Completada';
+      case 'declined': return 'Rechazada';
+      default: return 'Desconocido';
+    }
   }
 
   /**
