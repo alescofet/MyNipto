@@ -295,7 +295,7 @@ export class TaskRegisterComponent implements OnInit, OnDestroy {
 
   private normalizeTasks(rawTasks: RegisterableTask[]): RegisterTaskItem[] {
     return (rawTasks || []).map(task => {
-      const category = this.normalizeCategoryKey((task.category || this.inferCategory(task)).toString());
+      const category = this.normalizeCategoryKey((task.category || 'otros').toString());
       return {
         id: task._id || task.id || '',
         name: task.title || task.name || 'Tarea',
@@ -306,20 +306,6 @@ export class TaskRegisterComponent implements OnInit, OnDestroy {
         selected: false
       };
     }).filter(task => !!task.id);
-  }
-
-  private inferCategory(task: RegisterableTask): string {
-    const text = `${task.title || ''} ${task.description || ''}`.toLowerCase();
-    if (text.includes('gato') || text.includes('arenero')) return 'gatos';
-    if (text.includes('lavadora') || text.includes('ropa') || text.includes('sában')) return 'ropa';
-    if (text.includes('basura') || text.includes('reciclaje')) return 'basura';
-    if (text.includes('baño') || text.includes('ducha') || text.includes('wc')) return 'bano';
-    if (text.includes('jardín') || text.includes('planta') || text.includes('regar')) return 'jardin';
-    if (text.includes('salón') || text.includes('sofa') || text.includes('sofá')) return 'salon';
-    if (text.includes('compra') || text.includes('supermercado')) return 'compras';
-    if (text.includes('perro') || text.includes('mascota')) return 'mascotas';
-    if (text.includes('cocina') || text.includes('desayuno') || text.includes('compra') || text.includes('nevera')) return 'cocina';
-    return 'limpieza';
   }
 
   private getCategoryEmoji(category: string): string {
@@ -436,7 +422,20 @@ export class TaskRegisterComponent implements OnInit, OnDestroy {
     const withoutAccents = source.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const compact = withoutAccents.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
     if (!compact) return 'otros';
-    return compact;
+    const aliases: Record<string, string> = {
+      habitacion: 'dormitorio',
+      habitaciones: 'dormitorio',
+      dormitorio_principal: 'dormitorio',
+      bricolaje: 'mantenimiento',
+      reparaciones: 'mantenimiento',
+      bano_principal: 'bano',
+      bano_secundario: 'bano',
+      jardinera: 'jardin',
+      jardineria: 'jardin',
+      mascota: 'gatos',
+      mascotas: 'gatos'
+    };
+    return aliases[compact] || compact;
   }
 
   private getCategoryMeta(category: string): { emoji: string; label: string } {
@@ -453,7 +452,7 @@ export class TaskRegisterComponent implements OnInit, OnDestroy {
 
   private refreshCategoryOptions(): void {
     const discovered = Array.from(new Set(this.taskItems.map(task => this.normalizeCategoryKey(task.category))));
-    const preferredOrder = ['todos', 'gatos', 'cocina', 'limpieza', 'basura', 'ropa', 'bano', 'salon', 'dormitorio', 'compras', 'jardin'];
+    const preferredOrder = ['todos', 'gatos', 'cocina', 'limpieza', 'suelos', 'basura', 'ropa', 'bano', 'salon', 'dormitorio', 'compras', 'mantenimiento', 'jardin', 'coche'];
     const keys = Array.from(new Set([...preferredOrder, ...discovered]));
 
     this.categories = keys.map(key => {

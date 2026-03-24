@@ -3,34 +3,34 @@ const axios = require('axios');
 const DEFAULT_BASE_URL = 'https://soft-spawn-back-latest.onrender.com/api/mynipto';
 
 const basicTasks = [
-  { title: 'Colocar la compra', description: 'Guardar compra en despensa y nevera', points: 11, priority: 'medium', tags: ['hogar', 'cocina'], recurrenceRule: 'FREQ=WEEKLY' },
-  { title: 'Comprar filtro de la Brita', description: 'Reponer filtro de jarra', points: 6, priority: 'low', tags: ['hogar', 'cocina'], recurrenceRule: 'FREQ=MONTHLY' },
-  { title: 'Hacer la compra online', description: 'Pedido online semanal', points: 11, priority: 'medium', tags: ['hogar', 'cocina'], recurrenceRule: 'FREQ=WEEKLY' },
-  { title: 'Ir a comprar', description: 'Compra presencial del hogar', points: 11, priority: 'medium', tags: ['hogar', 'cocina'], recurrenceRule: 'FREQ=WEEKLY' },
+  { title: 'Colocar la compra', description: 'Guardar compra en despensa y nevera', points: 11, priority: 'medium', tags: ['hogar', 'compras'], recurrenceRule: 'FREQ=WEEKLY' },
+  { title: 'Comprar filtro de la Brita', description: 'Reponer filtro de jarra', points: 6, priority: 'low', tags: ['hogar', 'compras'], recurrenceRule: 'FREQ=MONTHLY' },
+  { title: 'Hacer la compra online', description: 'Pedido online semanal', points: 11, priority: 'medium', tags: ['hogar', 'compras'], recurrenceRule: 'FREQ=WEEKLY' },
+  { title: 'Ir a comprar', description: 'Compra presencial del hogar', points: 11, priority: 'medium', tags: ['hogar', 'compras'], recurrenceRule: 'FREQ=WEEKLY' },
 
-  { title: 'Limpiar el baño grande', description: 'Baño principal completo', points: 33, priority: 'high', tags: ['hogar', 'limpieza'], recurrenceRule: 'FREQ=WEEKLY' },
-  { title: 'Limpiar el baño pequeño', description: 'Baño secundario completo', points: 33, priority: 'high', tags: ['hogar', 'limpieza'], recurrenceRule: 'FREQ=WEEKLY' },
+  { title: 'Limpiar el baño grande', description: 'Baño principal completo', points: 33, priority: 'high', tags: ['hogar', 'bano'], recurrenceRule: 'FREQ=WEEKLY' },
+  { title: 'Limpiar el baño pequeño', description: 'Baño secundario completo', points: 33, priority: 'high', tags: ['hogar', 'bano'], recurrenceRule: 'FREQ=WEEKLY' },
 
-  { title: 'Cambiar mantel', description: 'Cambiar y ordenar mantel', points: 6, priority: 'low', tags: ['hogar', 'salon'], recurrenceRule: 'FREQ=WEEKLY' },
-  { title: 'Guardar zapatos', description: 'Ordenar zapatos en su sitio', points: 6, priority: 'low', tags: ['hogar', 'salon'], recurrenceRule: 'FREQ=WEEKLY' },
+  { title: 'Cambiar mantel', description: 'Cambiar y ordenar mantel', points: 6, priority: 'low', tags: ['hogar', 'cocina'], recurrenceRule: 'FREQ=WEEKLY' },
+  { title: 'Guardar zapatos', description: 'Ordenar zapatos en su sitio', points: 6, priority: 'low', tags: ['hogar', 'dormitorio'], recurrenceRule: 'FREQ=WEEKLY' },
   { title: 'Inflar el puf', description: 'Revisar y ajustar presión', points: 6, priority: 'low', tags: ['hogar', 'salon'], recurrenceRule: 'FREQ=MONTHLY' },
-  { title: 'Limpiar enchufes y interruptores', description: 'Limpieza profunda de superficies táctiles', points: 33, priority: 'high', tags: ['hogar', 'salon'], recurrenceRule: 'FREQ=MONTHLY' },
+  { title: 'Limpiar enchufes y interruptores', description: 'Limpieza profunda de superficies táctiles', points: 33, priority: 'high', tags: ['hogar', 'mantenimiento'], recurrenceRule: 'FREQ=MONTHLY' },
   { title: 'Limpiar mueble', description: 'Limpieza de mueble principal', points: 22, priority: 'high', tags: ['hogar', 'salon'], recurrenceRule: 'FREQ=WEEKLY' },
   { title: 'Limpiar sofá', description: 'Quitar polvo y manchas', points: 11, priority: 'medium', tags: ['hogar', 'salon'], recurrenceRule: 'FREQ=WEEKLY' },
   { title: 'Limpiar zapatero', description: 'Orden y limpieza de zapatero', points: 22, priority: 'high', tags: ['hogar', 'salon'], recurrenceRule: 'FREQ=MONTHLY' },
   { title: 'Ordenar el salón', description: 'Recoger y ordenar zona común', points: 6, priority: 'low', tags: ['hogar', 'salon'], recurrenceRule: 'FREQ=WEEKLY' },
-  { title: 'Pasar el plumero', description: 'Retirar polvo de superficies', points: 6, priority: 'low', tags: ['hogar', 'salon'], recurrenceRule: 'FREQ=WEEKLY' },
-  { title: 'Rellenar agua radiadores', description: 'Mantenimiento básico radiadores', points: 11, priority: 'medium', tags: ['hogar', 'salon'], recurrenceRule: 'FREQ=MONTHLY' },
+  { title: 'Pasar el plumero', description: 'Retirar polvo de superficies', points: 6, priority: 'low', tags: ['hogar', 'limpieza'], recurrenceRule: 'FREQ=WEEKLY' },
+  { title: 'Rellenar agua radiadores', description: 'Mantenimiento básico radiadores', points: 11, priority: 'medium', tags: ['hogar', 'mantenimiento'], recurrenceRule: 'FREQ=MONTHLY' },
 
   { title: 'Limpiar cubo de basura', description: 'Lavar cubo y desinfectar', points: 6, priority: 'low', tags: ['hogar', 'basura'], recurrenceRule: 'FREQ=WEEKLY' },
   { title: 'Tirar la basura', description: 'Bajar basura del hogar', points: 6, priority: 'low', tags: ['hogar', 'basura'], recurrenceRule: 'FREQ=DAILY' },
 
-  { title: 'Cambiar toallas y trapos cocina', description: 'Renovar textiles de uso diario', points: 6, priority: 'low', tags: ['hogar', 'ropa'], recurrenceRule: 'FREQ=WEEKLY' },
+  { title: 'Cambiar toallas y trapos cocina', description: 'Renovar textiles de uso diario', points: 6, priority: 'low', tags: ['hogar', 'cocina'], recurrenceRule: 'FREQ=WEEKLY' },
   { title: 'Doblar la ropa', description: 'Doblar ropa limpia', points: 17, priority: 'medium', tags: ['hogar', 'ropa'], recurrenceRule: 'FREQ=WEEKLY' },
   { title: 'Lavar fundas exteriores', description: 'Lavado de fundas decorativas', points: 33, priority: 'high', tags: ['hogar', 'ropa'], recurrenceRule: 'FREQ=MONTHLY' },
   { title: 'Lavar sábanas y toallas', description: 'Lavado de cama y baño', points: 17, priority: 'medium', tags: ['hogar', 'ropa'], recurrenceRule: 'FREQ=WEEKLY' },
-  { title: 'Limpiar filtro de lavadora 6meses', description: 'Mantenimiento semestral del filtro', points: 11, priority: 'medium', tags: ['hogar', 'ropa'], recurrenceRule: 'FREQ=MONTHLY;INTERVAL=6' },
-  { title: 'Limpiar lavadora', description: 'Ciclo de limpieza de tambor', points: 28, priority: 'high', tags: ['hogar', 'ropa'], recurrenceRule: 'FREQ=MONTHLY' },
+  { title: 'Limpiar filtro de lavadora 6meses', description: 'Mantenimiento semestral del filtro', points: 11, priority: 'medium', tags: ['hogar', 'mantenimiento'], recurrenceRule: 'FREQ=MONTHLY;INTERVAL=6' },
+  { title: 'Limpiar lavadora', description: 'Ciclo de limpieza de tambor', points: 28, priority: 'high', tags: ['hogar', 'mantenimiento'], recurrenceRule: 'FREQ=MONTHLY' },
   { title: 'Poner una lavadora', description: 'Lanzar lavado de ropa', points: 17, priority: 'medium', tags: ['hogar', 'ropa'], recurrenceRule: 'FREQ=WEEKLY' },
   { title: 'Vaciar la cesta de la ropa sucia', description: 'Clasificar y dejar preparada para lavado', points: 6, priority: 'low', tags: ['hogar', 'ropa'], recurrenceRule: 'FREQ=WEEKLY' },
 
@@ -43,10 +43,10 @@ const basicTasks = [
   { title: 'Llevar/Traer del taller Niro', description: 'Gestión de mantenimiento del coche', points: 11, priority: 'medium', tags: ['hogar', 'coche'], recurrenceRule: 'FREQ=MONTHLY' },
   { title: 'Llevar/Traer del taller Peugeot', description: 'Gestión de mantenimiento del coche', points: 11, priority: 'medium', tags: ['hogar', 'coche'], recurrenceRule: 'FREQ=MONTHLY' },
 
-  { title: 'Reparar 15 min', description: 'Pequeñas reparaciones del hogar', points: 6, priority: 'low', tags: ['hogar', 'bricolaje'], recurrenceRule: 'FREQ=WEEKLY' },
-  { title: 'Reparar 30 min', description: 'Reparaciones medianas del hogar', points: 17, priority: 'medium', tags: ['hogar', 'bricolaje'], recurrenceRule: 'FREQ=WEEKLY' },
-  { title: 'Reparar 60min', description: 'Reparaciones largas del hogar', points: 33, priority: 'high', tags: ['hogar', 'bricolaje'], recurrenceRule: 'FREQ=MONTHLY' },
-  { title: 'Reponer/rellenar jabón, papel y botes', description: 'Reposición de consumibles', points: 6, priority: 'low', tags: ['hogar', 'bricolaje'], recurrenceRule: 'FREQ=WEEKLY' },
+  { title: 'Reparar 15 min', description: 'Pequeñas reparaciones del hogar', points: 6, priority: 'low', tags: ['hogar', 'mantenimiento'], recurrenceRule: 'FREQ=WEEKLY' },
+  { title: 'Reparar 30 min', description: 'Reparaciones medianas del hogar', points: 17, priority: 'medium', tags: ['hogar', 'mantenimiento'], recurrenceRule: 'FREQ=WEEKLY' },
+  { title: 'Reparar 60min', description: 'Reparaciones largas del hogar', points: 33, priority: 'high', tags: ['hogar', 'mantenimiento'], recurrenceRule: 'FREQ=MONTHLY' },
+  { title: 'Reponer/rellenar jabón, papel y botes', description: 'Reposición de consumibles', points: 6, priority: 'low', tags: ['hogar', 'bano'], recurrenceRule: 'FREQ=WEEKLY' },
 
   { title: 'Cambiar agua 🌻', description: 'Cambiar agua de florero', points: 6, priority: 'low', tags: ['hogar', 'jardin'], recurrenceRule: 'FREQ=WEEKLY' },
   { title: 'Cambiar agua 🌿', description: 'Cambiar agua de planta en agua', points: 6, priority: 'low', tags: ['hogar', 'jardin'], recurrenceRule: 'FREQ=WEEKLY' },
@@ -72,10 +72,10 @@ const basicTasks = [
   { title: 'Limpiar rascadores', description: 'Limpieza de rascadores', points: 22, priority: 'high', tags: ['hogar', 'gatos'], recurrenceRule: 'FREQ=MONTHLY' },
   { title: 'Limpiar sábanas y toallas de los michis', description: 'Textiles de uso de los gatos', points: 22, priority: 'high', tags: ['hogar', 'gatos'], recurrenceRule: 'FREQ=WEEKLY' },
 
-  { title: 'Cambiar las sábanas', description: 'Cambio de sábanas de cama', points: 22, priority: 'high', tags: ['hogar', 'habitacion'], recurrenceRule: 'FREQ=WEEKLY' },
-  { title: 'Hacer la cama', description: 'Hacer la cama diaria', points: 6, priority: 'low', tags: ['hogar', 'habitacion'], recurrenceRule: 'FREQ=DAILY' },
-  { title: 'Limpiar colchón', description: 'Limpieza profunda del colchón', points: 33, priority: 'high', tags: ['hogar', 'habitacion'], recurrenceRule: 'FREQ=MONTHLY' },
-  { title: 'Ordenar habitación', description: 'Orden general de habitación', points: 11, priority: 'medium', tags: ['hogar', 'habitacion'], recurrenceRule: 'FREQ=WEEKLY' }
+  { title: 'Cambiar las sábanas', description: 'Cambio de sábanas de cama', points: 22, priority: 'high', tags: ['hogar', 'dormitorio'], recurrenceRule: 'FREQ=WEEKLY' },
+  { title: 'Hacer la cama', description: 'Hacer la cama diaria', points: 6, priority: 'low', tags: ['hogar', 'dormitorio'], recurrenceRule: 'FREQ=DAILY' },
+  { title: 'Limpiar colchón', description: 'Limpieza profunda del colchón', points: 33, priority: 'high', tags: ['hogar', 'dormitorio'], recurrenceRule: 'FREQ=MONTHLY' },
+  { title: 'Ordenar habitación', description: 'Orden general de habitación', points: 11, priority: 'medium', tags: ['hogar', 'dormitorio'], recurrenceRule: 'FREQ=WEEKLY' }
 ];
 
 function getArg(flag) {
