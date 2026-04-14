@@ -4,6 +4,7 @@ import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-callback',
+  standalone: false,
   template: `
     <div style="display: flex; justify-content: center; align-items: center; height: 100vh;">
       <p>Autenticando...</p>

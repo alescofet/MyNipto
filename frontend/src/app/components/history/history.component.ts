@@ -29,6 +29,7 @@ interface HistoryStats {
 
 @Component({
   selector: 'app-history',
+  standalone: false,
   templateUrl: './history.component.html',
   styleUrls: ['./history.component.scss']
 })

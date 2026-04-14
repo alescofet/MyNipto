@@ -28,6 +28,7 @@ interface PendingApprovalView {
 
 @Component({
   selector: 'app-household-settings',
+  standalone: false,
   templateUrl: './household-settings.component.html',
   styleUrls: ['./household-settings.component.scss']
 })

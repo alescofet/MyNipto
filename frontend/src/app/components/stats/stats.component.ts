@@ -46,6 +46,7 @@ interface HouseholdStats {
 
 @Component({
   selector: 'app-stats',
+  standalone: false,
   templateUrl: './stats.component.html',
   styleUrls: ['./stats.component.scss']
 })

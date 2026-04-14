@@ -11,6 +11,7 @@ import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-rewards',
+  standalone: false,
   templateUrl: './rewards.component.html',
   styleUrls: ['./rewards.component.scss']
 })

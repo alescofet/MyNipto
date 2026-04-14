@@ -7,6 +7,7 @@ import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-leaderboard',
+  standalone: false,
   templateUrl: './leaderboard.component.html',
   styleUrls: ['./leaderboard.component.scss']
 })

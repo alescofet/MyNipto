@@ -87,7 +87,6 @@
         class="task-row"
         *ngFor="let task of visibleTasks()"
         [class.checked]="task.selected"
-        [class.completed]="task.completed"
         (click)="toggleTaskSelection(task)"
       >
         <span class="check-circle"></span>
@@ -108,7 +107,6 @@
             class="task-row"
             *ngFor="let task of group.tasks"
             [class.checked]="task.selected"
-            [class.completed]="task.completed"
             (click)="toggleTaskSelection(task)"
           >
             <span class="check-circle"></span>

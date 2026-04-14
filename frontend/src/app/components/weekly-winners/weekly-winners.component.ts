@@ -19,6 +19,7 @@ interface WeeklyWinnerView {
 
 @Component({
   selector: 'app-weekly-winners',
+  standalone: false,
   templateUrl: './weekly-winners.component.html',
   styleUrls: ['./weekly-winners.component.scss']
 })

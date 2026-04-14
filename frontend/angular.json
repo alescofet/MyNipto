@@ -65,10 +65,10 @@
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
             "production": {
-              "browserTarget": "mynipto-frontend:build:production"
+              "buildTarget": "mynipto-frontend:build:production"
             },
             "development": {
-              "browserTarget": "mynipto-frontend:build:development"
+              "buildTarget": "mynipto-frontend:build:development"
             }
           },
           "defaultConfiguration": "development"
@@ -76,7 +76,7 @@
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "browserTarget": "mynipto-frontend:build"
+            "buildTarget": "mynipto-frontend:build"
           }
         },
         "test": {

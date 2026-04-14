@@ -16,7 +16,7 @@ export interface CreateTaskData {
   tags?: string[];
   recurrenceRule?: string;
   emoji?: string;
-  category?: 'gatos' | 'cocina' | 'limpieza' | 'basura' | 'ropa';
+  category?: 'gatos' | 'cocina' | 'limpieza' | 'basura' | 'ropa' | 'compras' | 'bano' | 'dormitorio' | 'salon' | 'mantenimiento' | 'jardin' | 'coche' | 'suelos';
   room?: string;
   automation?: {
     enabled: boolean;
@@ -74,6 +74,7 @@ export interface RegisterableTask {
   emoji?: string;
   points?: number;
   category?: 'gatos' | 'cocina' | 'limpieza' | 'basura' | 'ropa' | string;
+  tags?: string[];
   room?: string;
   completed?: boolean;
   status?: string;

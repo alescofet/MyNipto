@@ -4,7 +4,8 @@ export interface Task {
   name: string; // Add name property for compatibility
   description?: string;
   emoji: string;
-  category?: 'gatos' | 'cocina' | 'limpieza' | 'basura' | 'ropa';
+  tags?: string[];
+  category?: 'gatos' | 'cocina' | 'limpieza' | 'basura' | 'ropa' | 'compras' | 'bano' | 'dormitorio' | 'salon' | 'mantenimiento' | 'jardin' | 'coche' | 'suelos';
   room?: string; // Keep for backward compatibility
   points: number;
   household: string;

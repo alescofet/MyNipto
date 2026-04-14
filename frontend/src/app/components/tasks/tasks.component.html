@@ -304,10 +304,10 @@
                     mat-raised-button
                     color="primary"
                     (click)="onCompleteClick(task)"
-                    [disabled]="task.ui?.processing || task.completed || (task._id && pendingCompletionTaskIds.has(task._id))"
+                    [disabled]="task.ui?.processing || (task._id && pendingCompletionTaskIds.has(task._id))"
                     [attr.aria-busy]="task.ui?.processing ? 'true' : 'false'"
-                    aria-label="Marcar como completada"
-                    matTooltip="Marcar como completada">
+                    aria-label="Registrar"
+                    matTooltip="Registrar tarea">
               <span class="btn-icon" *ngIf="!task.ui?.processing">✓</span>
               <mat-icon class="spin" *ngIf="task.ui?.processing">autorenew</mat-icon>
               <span class="btn-text">{{ task.completed ? 'Completada' : ((task._id && pendingCompletionTaskIds.has(task._id)) ? 'Pendiente de aprobación' : (task.ui?.processing ? 'Procesando...' : 'Marcar como completada')) }}</span>

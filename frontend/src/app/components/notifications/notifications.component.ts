@@ -5,6 +5,7 @@ import { AppNotification, NotificationService } from '../../services/notificatio
 
 @Component({
   selector: 'app-notifications',
+  standalone: false,
   templateUrl: './notifications.component.html',
   styleUrls: ['./notifications.component.scss']
 })

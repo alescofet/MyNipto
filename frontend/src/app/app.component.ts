@@ -7,6 +7,7 @@ import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-root',
+  standalone: false,
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss']
 })
@@ -24,7 +25,6 @@ export class AppComponent implements OnInit {
     private notificationService: NotificationService,
     private router: Router
   ) {
-    console.log('App - *** APP COMPONENT CONSTRUCTOR CALLED ***');
     this.isAuthenticated$ = this.authService.isAuthenticated$;
     this.currentUser$ = this.authService.currentUser$;
     this.isLoading$ = this.authService.isLoading$;
@@ -33,8 +33,6 @@ export class AppComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    console.log('App - *** APP COMPONENT ngOnInit CALLED ***');
-    // Initialize authentication state
     this.authService.initializeAuth();
     this.notificationService.requestBrowserPermission();
   }

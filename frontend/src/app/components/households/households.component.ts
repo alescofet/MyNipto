@@ -9,6 +9,7 @@ import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-households',
+  standalone: false,
   templateUrl: './households.component.html',
   styleUrls: ['./households.component.scss']
 })

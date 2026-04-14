@@ -41,6 +41,7 @@ interface TaskCategoryGroup {
 
 @Component({
   selector: 'app-task-register',
+  standalone: false,
   templateUrl: './task-register.component.html',
   styleUrls: ['./task-register.component.scss']
 })
@@ -161,7 +162,7 @@ export class TaskRegisterComponent implements OnInit, OnDestroy {
   }
 
   toggleTaskSelection(task: RegisterTaskItem): void {
-    if (task.completed || this.saving) {
+    if (this.saving) {
       return;
     }
     task.selected = !task.selected;
@@ -172,7 +173,7 @@ export class TaskRegisterComponent implements OnInit, OnDestroy {
   }
 
   selectedTasks(): RegisterTaskItem[] {
-    return this.taskItems.filter(item => item.selected && !item.completed);
+    return this.taskItems.filter(item => item.selected);
   }
 
   visibleTasks(): RegisterTaskItem[] {
@@ -295,7 +296,10 @@ export class TaskRegisterComponent implements OnInit, OnDestroy {
 
   private normalizeTasks(rawTasks: RegisterableTask[]): RegisterTaskItem[] {
     return (rawTasks || []).map(task => {
-      const category = this.normalizeCategoryKey((task.category || 'otros').toString());
+      // Find matching tag or fallback to other properties
+      const matchingTag = task.tags?.find((tag: string) => this.getCategoryMeta(tag));
+      const rawCategory = matchingTag || task.category || task.room || this.inferCategoryFromTask(task) || 'otros';
+      const category = this.normalizeCategoryKey(rawCategory.toString());
       return {
         id: task._id || task.id || '',
         name: task.title || task.name || 'Tarea',
@@ -306,6 +310,20 @@ export class TaskRegisterComponent implements OnInit, OnDestroy {
         selected: false
       };
     }).filter(task => !!task.id);
+  }
+
+  private inferCategoryFromTask(task: any): string {
+    const text = `${task?.title || task?.name || ''} ${task?.description || ''}`.toLowerCase();
+    if (text.includes('gato') || text.includes('arenero') || text.includes('michi') || text.includes('kai') || text.includes('oshi')) return 'gatos';
+    if (text.includes('lavadora') || text.includes('ropa') || text.includes('sában') || text.includes('toalla')) return 'ropa';
+    if (text.includes('basura') || text.includes('reciclaje') || text.includes('cubo')) return 'basura';
+    if (text.includes('cocina') || text.includes('desayuno') || text.includes('compra') || text.includes('nevera') || text.includes('despensa')) return 'cocina';
+    if (text.includes('baño') || text.includes('ducha') || text.includes('wc')) return 'bano';
+    if (text.includes('cama') || text.includes('habitación') || text.includes('dormitorio')) return 'dormitorio';
+    if (text.includes('salón') || text.includes('sofa') || text.includes('sofá') || text.includes('mueble')) return 'salon';
+    if (text.includes('jardín') || text.includes('plantas') || text.includes('regar') || text.includes('césped')) return 'jardin';
+    if (text.includes('coche') || text.includes('taller') || text.includes('ruedas')) return 'coche';
+    return 'limpieza';
   }
 
   private getCategoryEmoji(category: string): string {

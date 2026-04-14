@@ -26,10 +26,24 @@ interface TaskStats {
   completionRate: number;
 }
 
-type BasicTaskCategory = 'gatos' | 'cocina' | 'limpieza' | 'basura' | 'ropa';
+type BasicTaskCategory =
+  | 'gatos'
+  | 'cocina'
+  | 'limpieza'
+  | 'basura'
+  | 'ropa'
+  | 'compras'
+  | 'bano'
+  | 'dormitorio'
+  | 'salon'
+  | 'mantenimiento'
+  | 'jardin'
+  | 'coche'
+  | 'suelos';
 
 @Component({
   selector: 'app-tasks',
+  standalone: false,
   templateUrl: './tasks.component.html',
   styleUrls: ['./tasks.component.scss']
 })
@@ -39,7 +53,21 @@ export class TasksComponent implements OnInit, OnDestroy {
   // Data properties
   tasks: Task[] = [];
   filteredTasks: Task[] = [];
-  categories: string[] = ['gatos', 'cocina', 'limpieza', 'basura', 'ropa'];
+  categories: string[] = [
+    'gatos',
+    'cocina',
+    'limpieza',
+    'basura',
+    'ropa',
+    'compras',
+    'bano',
+    'dormitorio',
+    'salon',
+    'mantenimiento',
+    'jardin',
+    'coche',
+    'suelos'
+  ];
   rooms: string[] = []; // Keep for backward compatibility
   emojis: string[] = [];
   householdMembers: any[] = [];
@@ -100,62 +128,62 @@ export class TasksComponent implements OnInit, OnDestroy {
   sortBy: 'name' | 'dueDate' | 'points' | 'assignedTo' = 'dueDate';
   sortDirection: 'asc' | 'desc' = 'asc';
   basicTaskTemplates: Array<{ title: string; category: BasicTaskCategory; points: number; interval: 'daily' | 'weekly' | 'monthly' }> = [
-    { title: 'Colocar la compra', category: 'cocina', points: 11, interval: 'weekly' },
-    { title: 'Comprar filtro de la Brita', category: 'cocina', points: 6, interval: 'monthly' },
-    { title: 'Hacer la compra online', category: 'cocina', points: 11, interval: 'weekly' },
-    { title: 'Ir a comprar', category: 'cocina', points: 11, interval: 'weekly' },
+    { title: 'Colocar la compra', category: 'compras', points: 11, interval: 'weekly' },
+    { title: 'Comprar filtro de la Brita', category: 'compras', points: 6, interval: 'monthly' },
+    { title: 'Hacer la compra online', category: 'compras', points: 11, interval: 'weekly' },
+    { title: 'Ir a comprar', category: 'compras', points: 11, interval: 'weekly' },
 
-    { title: 'Limpiar el baño grande', category: 'limpieza', points: 33, interval: 'weekly' },
-    { title: 'Limpiar el baño pequeño', category: 'limpieza', points: 33, interval: 'weekly' },
+    { title: 'Limpiar el baño grande', category: 'bano', points: 33, interval: 'weekly' },
+    { title: 'Limpiar el baño pequeño', category: 'bano', points: 33, interval: 'weekly' },
 
-    { title: 'Cambiar mantel', category: 'limpieza', points: 6, interval: 'weekly' },
-    { title: 'Guardar zapatos', category: 'limpieza', points: 6, interval: 'weekly' },
-    { title: 'Inflar el puf', category: 'limpieza', points: 6, interval: 'monthly' },
-    { title: 'Limpiar enchufes y interruptores', category: 'limpieza', points: 33, interval: 'monthly' },
-    { title: 'Limpiar mueble', category: 'limpieza', points: 22, interval: 'weekly' },
-    { title: 'Limpiar sofá', category: 'limpieza', points: 11, interval: 'weekly' },
-    { title: 'Limpiar zapatero', category: 'limpieza', points: 22, interval: 'monthly' },
-    { title: 'Ordenar el salón', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Cambiar mantel', category: 'cocina', points: 6, interval: 'weekly' },
+    { title: 'Guardar zapatos', category: 'dormitorio', points: 6, interval: 'weekly' },
+    { title: 'Inflar el puf', category: 'salon', points: 6, interval: 'monthly' },
+    { title: 'Limpiar enchufes y interruptores', category: 'mantenimiento', points: 33, interval: 'monthly' },
+    { title: 'Limpiar mueble', category: 'salon', points: 22, interval: 'weekly' },
+    { title: 'Limpiar sofá', category: 'salon', points: 11, interval: 'weekly' },
+    { title: 'Limpiar zapatero', category: 'salon', points: 22, interval: 'monthly' },
+    { title: 'Ordenar el salón', category: 'salon', points: 6, interval: 'weekly' },
     { title: 'Pasar el plumero', category: 'limpieza', points: 6, interval: 'weekly' },
-    { title: 'Rellenar agua radiadores', category: 'limpieza', points: 11, interval: 'monthly' },
+    { title: 'Rellenar agua radiadores', category: 'mantenimiento', points: 11, interval: 'monthly' },
 
     { title: 'Limpiar cubo de basura', category: 'basura', points: 6, interval: 'weekly' },
     { title: 'Tirar la basura', category: 'basura', points: 6, interval: 'daily' },
 
-    { title: 'Cambiar toallas y trapos cocina', category: 'ropa', points: 6, interval: 'weekly' },
+    { title: 'Cambiar toallas y trapos cocina', category: 'cocina', points: 6, interval: 'weekly' },
     { title: 'Doblar la ropa', category: 'ropa', points: 17, interval: 'weekly' },
     { title: 'Lavar fundas exteriores', category: 'ropa', points: 33, interval: 'monthly' },
     { title: 'Lavar sábanas y toallas', category: 'ropa', points: 17, interval: 'weekly' },
-    { title: 'Limpiar filtro de lavadora 6meses', category: 'ropa', points: 11, interval: 'monthly' },
-    { title: 'Limpiar lavadora', category: 'ropa', points: 28, interval: 'monthly' },
+    { title: 'Limpiar filtro de lavadora 6meses', category: 'mantenimiento', points: 11, interval: 'monthly' },
+    { title: 'Limpiar lavadora', category: 'mantenimiento', points: 28, interval: 'monthly' },
     { title: 'Poner una lavadora', category: 'ropa', points: 17, interval: 'weekly' },
     { title: 'Vaciar la cesta de la ropa sucia', category: 'ropa', points: 6, interval: 'weekly' },
 
-    { title: 'Aspirar Niro', category: 'limpieza', points: 11, interval: 'monthly' },
-    { title: 'Aspirar Peugeot', category: 'limpieza', points: 11, interval: 'monthly' },
-    { title: 'Hinchar ruedas Niro', category: 'limpieza', points: 6, interval: 'monthly' },
-    { title: 'Hinchar ruedas Peugeot', category: 'limpieza', points: 6, interval: 'monthly' },
-    { title: 'Lavar Niro', category: 'limpieza', points: 22, interval: 'monthly' },
-    { title: 'Lavar Peugeot', category: 'limpieza', points: 22, interval: 'monthly' },
-    { title: 'Llevar/Traer del taller Niro', category: 'limpieza', points: 11, interval: 'monthly' },
-    { title: 'Llevar/Traer del taller Peugeot', category: 'limpieza', points: 11, interval: 'monthly' },
+    { title: 'Aspirar Niro', category: 'coche', points: 11, interval: 'monthly' },
+    { title: 'Aspirar Peugeot', category: 'coche', points: 11, interval: 'monthly' },
+    { title: 'Hinchar ruedas Niro', category: 'coche', points: 6, interval: 'monthly' },
+    { title: 'Hinchar ruedas Peugeot', category: 'coche', points: 6, interval: 'monthly' },
+    { title: 'Lavar Niro', category: 'coche', points: 22, interval: 'monthly' },
+    { title: 'Lavar Peugeot', category: 'coche', points: 22, interval: 'monthly' },
+    { title: 'Llevar/Traer del taller Niro', category: 'coche', points: 11, interval: 'monthly' },
+    { title: 'Llevar/Traer del taller Peugeot', category: 'coche', points: 11, interval: 'monthly' },
 
-    { title: 'Reparar 15 min', category: 'limpieza', points: 6, interval: 'weekly' },
-    { title: 'Reparar 30 min', category: 'limpieza', points: 17, interval: 'weekly' },
-    { title: 'Reparar 60min', category: 'limpieza', points: 33, interval: 'monthly' },
-    { title: 'Reponer/rellenar jabón, papel y botes', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Reparar 15 min', category: 'mantenimiento', points: 6, interval: 'weekly' },
+    { title: 'Reparar 30 min', category: 'mantenimiento', points: 17, interval: 'weekly' },
+    { title: 'Reparar 60min', category: 'mantenimiento', points: 33, interval: 'monthly' },
+    { title: 'Reponer/rellenar jabón, papel y botes', category: 'bano', points: 6, interval: 'weekly' },
 
-    { title: 'Cambiar agua 🌻', category: 'limpieza', points: 6, interval: 'weekly' },
-    { title: 'Cambiar agua 🌿', category: 'limpieza', points: 6, interval: 'weekly' },
-    { title: 'Cortar el césped', category: 'limpieza', points: 33, interval: 'monthly' },
-    { title: 'Cuidar el jardín', category: 'limpieza', points: 33, interval: 'weekly' },
-    { title: 'Fertilizar cítricos con abono', category: 'limpieza', points: 6, interval: 'monthly' },
-    { title: 'Fertilizar plantas con abono', category: 'limpieza', points: 28, interval: 'monthly' },
-    { title: 'Regar el potus', category: 'limpieza', points: 6, interval: 'weekly' },
-    { title: 'Regar hierba gatera', category: 'limpieza', points: 6, interval: 'weekly' },
-    { title: 'Regar la lengua de suegra', category: 'limpieza', points: 6, interval: 'weekly' },
-    { title: 'Regar la planta del dinero', category: 'limpieza', points: 6, interval: 'weekly' },
-    { title: 'Regar las suculentas', category: 'limpieza', points: 6, interval: 'weekly' },
+    { title: 'Cambiar agua 🌻', category: 'jardin', points: 6, interval: 'weekly' },
+    { title: 'Cambiar agua 🌿', category: 'jardin', points: 6, interval: 'weekly' },
+    { title: 'Cortar el césped', category: 'jardin', points: 33, interval: 'monthly' },
+    { title: 'Cuidar el jardín', category: 'jardin', points: 33, interval: 'weekly' },
+    { title: 'Fertilizar cítricos con abono', category: 'jardin', points: 6, interval: 'monthly' },
+    { title: 'Fertilizar plantas con abono', category: 'jardin', points: 28, interval: 'monthly' },
+    { title: 'Regar el potus', category: 'jardin', points: 6, interval: 'weekly' },
+    { title: 'Regar hierba gatera', category: 'jardin', points: 6, interval: 'weekly' },
+    { title: 'Regar la lengua de suegra', category: 'jardin', points: 6, interval: 'weekly' },
+    { title: 'Regar la planta del dinero', category: 'jardin', points: 6, interval: 'weekly' },
+    { title: 'Regar las suculentas', category: 'jardin', points: 6, interval: 'weekly' },
 
     { title: 'Cortar las uñas', category: 'gatos', points: 11, interval: 'monthly' },
     { title: 'Dar lata a los michis', category: 'gatos', points: 11, interval: 'weekly' },
@@ -169,10 +197,10 @@ export class TasksComponent implements OnInit, OnDestroy {
     { title: 'Limpiar rascadores', category: 'gatos', points: 22, interval: 'monthly' },
     { title: 'Limpiar sábanas y toallas de los michis', category: 'gatos', points: 22, interval: 'weekly' },
 
-    { title: 'Cambiar las sábanas', category: 'ropa', points: 22, interval: 'weekly' },
-    { title: 'Hacer la cama', category: 'limpieza', points: 6, interval: 'daily' },
-    { title: 'Limpiar colchón', category: 'limpieza', points: 33, interval: 'monthly' },
-    { title: 'Ordenar habitación', category: 'limpieza', points: 11, interval: 'weekly' }
+    { title: 'Cambiar las sábanas', category: 'dormitorio', points: 22, interval: 'weekly' },
+    { title: 'Hacer la cama', category: 'dormitorio', points: 6, interval: 'daily' },
+    { title: 'Limpiar colchón', category: 'dormitorio', points: 33, interval: 'monthly' },
+    { title: 'Ordenar habitación', category: 'dormitorio', points: 11, interval: 'weekly' }
   ];
   basicCategoryFilters: Array<{ category: BasicTaskCategory; icon: string; label: string }> = [
     { category: 'gatos', icon: 'pets', label: 'Gatos' },
@@ -338,10 +366,10 @@ export class TasksComponent implements OnInit, OnDestroy {
   }
 
   private inferCategoryFromTask(task: any): BasicTaskCategory {
-    const text = `${task?.title || ''} ${task?.description || ''}`.toLowerCase();
-    if (text.includes('gato') || text.includes('arenero')) return 'gatos';
-    if (text.includes('lavadora') || text.includes('ropa') || text.includes('sában')) return 'ropa';
-    if (text.includes('basura') || text.includes('reciclaje')) return 'basura';
+    const text = `${task?.title || task?.name || ''} ${task?.description || ''}`.toLowerCase();
+    if (text.includes('gato') || text.includes('arenero') || text.includes('michi') || text.includes('kai') || text.includes('oshi')) return 'gatos';
+    if (text.includes('lavadora') || text.includes('ropa') || text.includes('sában') || text.includes('toalla')) return 'ropa';
+    if (text.includes('basura') || text.includes('reciclaje') || text.includes('cubo')) return 'basura';
     if (text.includes('cocina') || text.includes('desayuno') || text.includes('compra') || text.includes('nevera') || text.includes('despensa')) return 'cocina';
     return 'limpieza';
   }
@@ -390,6 +418,17 @@ export class TasksComponent implements OnInit, OnDestroy {
 
     if (this.selectedFilterCategories.size > 0) {
       filtered = filtered.filter(task => {
+        // Find tags matching our basic categories
+        const matchingTags = task.tags?.filter(tag => 
+          this.categories.some(c => c === tag)
+        );
+        
+        // If it has matching tags, check if any is in selected filters
+        if (matchingTags && matchingTags.length > 0) {
+          return matchingTags.some(tag => this.selectedFilterCategories.has(tag as BasicTaskCategory));
+        }
+        
+        // Fallback for legacy tasks
         const category = (task.category || task.room || this.inferCategoryFromTask(task)) as BasicTaskCategory;
         return this.selectedFilterCategories.has(category);
       });
@@ -545,7 +584,7 @@ export class TasksComponent implements OnInit, OnDestroy {
         assignedTo: undefined,
         dueDate: nowIso,
         priority: this.inferPriority(template.points),
-        tags: ['hogar', template.category, 'basica'],
+        tags: [template.category],
         recurrenceRule: this.intervalToRecurrenceRule(template.interval),
         emoji: this.getCategoryEmoji(template.category),
         category: template.category,
@@ -585,7 +624,7 @@ export class TasksComponent implements OnInit, OnDestroy {
         assignedTo: formValue.assignedTo || undefined,
         dueDate: formValue.startingDate ? new Date(formValue.startingDate).toISOString() : undefined,
         priority: this.inferPriority(formValue.points),
-        tags: ['hogar', formValue.category].filter(Boolean),
+        tags: [formValue.category].filter(Boolean),
         recurrenceRule,
         emoji: this.getCategoryEmoji(formValue.category),
         category: formValue.category,
@@ -645,7 +684,7 @@ export class TasksComponent implements OnInit, OnDestroy {
         assignedTo: formValue.assignedTo || undefined,
         dueDate: formValue.startingDate ? new Date(formValue.startingDate).toISOString() : undefined,
         priority: this.inferPriority(formValue.points),
-        tags: ['hogar', formValue.category].filter(Boolean),
+        tags: [formValue.category].filter(Boolean),
         recurrenceRule,
         status: this.resolveTaskStatus(this.editingTask)
       };
@@ -706,7 +745,6 @@ export class TasksComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Prevent duplicate completion for same task today using local storage snapshot
     try {
       const store = JSON.parse(localStorage.getItem('recentCompletions') || '[]');
       const today = new Date();
@@ -797,19 +835,17 @@ export class TasksComponent implements OnInit, OnDestroy {
                     task.completed = false;
                     task.completedAt = undefined as any;
                     task.ui = { ...(task.ui || {}), processing: false };
+                    const updatedStore = store.filter((e: any) => e.completionId !== entry.completionId);
+                    localStorage.setItem('recentCompletions', JSON.stringify(updatedStore));
                     this.applyFilters();
                     this.calculateStats();
+                    this.snackBar.open('Completado deshecho', 'Cerrar', { duration: 3000 });
                   },
                   error: () => {
                     task.ui = { ...(task.ui || {}), processing: false };
+                    this.snackBar.open('No se pudo deshacer', 'Cerrar', { duration: 3000 });
                   }
                 });
-              } else {
-                task.completed = false;
-                task.completedAt = undefined as any;
-                task.ui = { ...(task.ui || {}), processing: false };
-                this.applyFilters();
-                this.calculateStats();
               }
             });
           },
@@ -818,14 +854,12 @@ export class TasksComponent implements OnInit, OnDestroy {
             if (msg.includes('ya completada') || msg.toLowerCase().includes('completada')) {
               this.snackBar.open('Tarea ya completada hoy', 'Cerrar', { duration: 3000 });
             } else {
-              this.snackBar.open('Error al completar la tarea. Por favor, inténtalo de nuevo.', 'Cerrar', { duration: 3000 });
+              this.snackBar.open('Error al completar la tarea', 'Cerrar', { duration: 3000 });
             }
             task.completed = prevCompleted;
             task.completedAt = prevCompletedAt;
             task.ui = { ...(task.ui || {}), processing: false };
-            console.error('Error completing task:', error);
             this.applyFilters();
-            this.calculateStats();
           }
         });
     }
